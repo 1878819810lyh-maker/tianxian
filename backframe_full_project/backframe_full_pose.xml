@@ -1,0 +1,136 @@
+<mujoco model="backframe_pose_adjustable">
+  <compiler angle="degree" coordinate="local" meshdir="meshes" autolimits="true"/>
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast"/>
+
+  <visual>
+    <headlight ambient="0.30 0.30 0.30" diffuse="0.70 0.70 0.70" specular="0.08 0.08 0.08"/>
+    <map znear="0.01" zfar="80"/>
+    <rgba haze="0 0 0 0"/>
+  </visual>
+
+  <asset>
+    <mesh name="beijia_中心六边3_1" file="beijia_中心六边3_1.stl" scale="1 1 1"/>
+    <mesh name="beijia_中心六边3_2" file="beijia_中心六边3_2.stl" scale="1 1 1"/>
+    <mesh name="beijia_中心横杆3_1" file="beijia_中心横杆3_1.stl" scale="1 1 1"/>
+    <mesh name="beijia_中心横杆3_10" file="beijia_中心横杆3_10.stl" scale="1 1 1"/>
+    <mesh name="beijia_中心横杆3_11" file="beijia_中心横杆3_11.stl" scale="1 1 1"/>
+    <mesh name="beijia_中心横杆3_12" file="beijia_中心横杆3_12.stl" scale="1 1 1"/>
+    <mesh name="beijia_中心横杆3_13" file="beijia_中心横杆3_13.stl" scale="1 1 1"/>
+    <mesh name="beijia_中心横杆3_2" file="beijia_中心横杆3_2.stl" scale="1 1 1"/>
+    <mesh name="beijia_中心横杆3_3" file="beijia_中心横杆3_3.stl" scale="1 1 1"/>
+    <mesh name="beijia_中心横杆3_4" file="beijia_中心横杆3_4.stl" scale="1 1 1"/>
+    <mesh name="beijia_中心横杆3_5" file="beijia_中心横杆3_5.stl" scale="1 1 1"/>
+    <mesh name="beijia_中心横杆3_6" file="beijia_中心横杆3_6.stl" scale="1 1 1"/>
+    <mesh name="beijia_中心横杆3_8" file="beijia_中心横杆3_8.stl" scale="1 1 1"/>
+    <mesh name="beijia_中心横杆3_9" file="beijia_中心横杆3_9.stl" scale="1 1 1"/>
+    <mesh name="beijia_中心立杆3_1" file="beijia_中心立杆3_1.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧梯形3_1" file="beijia_外侧梯形3_1.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧梯形3_10" file="beijia_外侧梯形3_10.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧梯形3_11" file="beijia_外侧梯形3_11.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧梯形3_12" file="beijia_外侧梯形3_12.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧梯形3_2" file="beijia_外侧梯形3_2.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧梯形3_3" file="beijia_外侧梯形3_3.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧梯形3_4" file="beijia_外侧梯形3_4.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧梯形3_5" file="beijia_外侧梯形3_5.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧梯形3_6" file="beijia_外侧梯形3_6.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧梯形3_7" file="beijia_外侧梯形3_7.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧梯形3_8" file="beijia_外侧梯形3_8.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧梯形3_9" file="beijia_外侧梯形3_9.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧横杆3_10" file="beijia_外侧横杆3_10.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧横杆3_11" file="beijia_外侧横杆3_11.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧横杆3_12" file="beijia_外侧横杆3_12.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧横杆3_13" file="beijia_外侧横杆3_13.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧横杆3_2" file="beijia_外侧横杆3_2.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧横杆3_3" file="beijia_外侧横杆3_3.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧横杆3_4" file="beijia_外侧横杆3_4.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧横杆3_5" file="beijia_外侧横杆3_5.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧横杆3_6" file="beijia_外侧横杆3_6.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧横杆3_7" file="beijia_外侧横杆3_7.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧横杆3_8" file="beijia_外侧横杆3_8.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧横杆3_9" file="beijia_外侧横杆3_9.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧立杆3_1" file="beijia_外侧立杆3_1.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧立杆3_2" file="beijia_外侧立杆3_2.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧立杆3_3" file="beijia_外侧立杆3_3.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧立杆3_4" file="beijia_外侧立杆3_4.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧立杆3_5" file="beijia_外侧立杆3_5.stl" scale="1 1 1"/>
+    <mesh name="beijia_外侧立杆3_7" file="beijia_外侧立杆3_7.stl" scale="1 1 1"/>
+  </asset>
+
+  <default>
+    <joint damping="1" armature="0.01"/>
+    <geom friction="0.8 0.1 0.1" solref="0.02 1" solimp="0.9 0.95 0.001"/>
+  </default>
+
+  <worldbody>
+    <light name="light1" pos="0 -8 8" dir="0 1 -1" diffuse="0.9 0.9 0.9" specular="0.1 0.1 0.1"/>
+    <light name="light2" pos="0 8 8" dir="0 -1 -1" diffuse="0.6 0.6 0.6" specular="0.05 0.05 0.05"/>
+
+    <geom name="floor" type="plane" pos="0 0 0" size="20 20 0.1"
+          rgba="0.18 0.20 0.24 1" contype="1" conaffinity="1"/>
+
+    <camera name="overview" pos="7 -9 5" xyaxes="0.79 0.61 0 -0.24 0.31 0.92"/>
+    <camera name="front" pos="0 -10 2.2" xyaxes="1 0 0 0 0.22 0.98"/>
+
+    <!-- 整体背架：可自由调整位姿 -->
+    <body name="backframe" pos="0 0 2.2">
+      <freejoint/>
+
+      <!-- 把几何中心平移到 body 原点附近，便于旋转和查看 -->
+      <body name="backframe_visual" pos="-1.722584 -0.600562 -1.857866">
+      <geom name="v_beijia_中心六边3_1" type="mesh" mesh="beijia_中心六边3_1" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_中心六边3_2" type="mesh" mesh="beijia_中心六边3_2" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_中心横杆3_1" type="mesh" mesh="beijia_中心横杆3_1" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_中心横杆3_10" type="mesh" mesh="beijia_中心横杆3_10" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_中心横杆3_11" type="mesh" mesh="beijia_中心横杆3_11" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_中心横杆3_12" type="mesh" mesh="beijia_中心横杆3_12" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_中心横杆3_13" type="mesh" mesh="beijia_中心横杆3_13" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_中心横杆3_2" type="mesh" mesh="beijia_中心横杆3_2" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_中心横杆3_3" type="mesh" mesh="beijia_中心横杆3_3" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_中心横杆3_4" type="mesh" mesh="beijia_中心横杆3_4" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_中心横杆3_5" type="mesh" mesh="beijia_中心横杆3_5" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_中心横杆3_6" type="mesh" mesh="beijia_中心横杆3_6" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_中心横杆3_8" type="mesh" mesh="beijia_中心横杆3_8" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_中心横杆3_9" type="mesh" mesh="beijia_中心横杆3_9" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_中心立杆3_1" type="mesh" mesh="beijia_中心立杆3_1" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧梯形3_1" type="mesh" mesh="beijia_外侧梯形3_1" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧梯形3_10" type="mesh" mesh="beijia_外侧梯形3_10" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧梯形3_11" type="mesh" mesh="beijia_外侧梯形3_11" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧梯形3_12" type="mesh" mesh="beijia_外侧梯形3_12" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧梯形3_2" type="mesh" mesh="beijia_外侧梯形3_2" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧梯形3_3" type="mesh" mesh="beijia_外侧梯形3_3" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧梯形3_4" type="mesh" mesh="beijia_外侧梯形3_4" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧梯形3_5" type="mesh" mesh="beijia_外侧梯形3_5" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧梯形3_6" type="mesh" mesh="beijia_外侧梯形3_6" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧梯形3_7" type="mesh" mesh="beijia_外侧梯形3_7" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧梯形3_8" type="mesh" mesh="beijia_外侧梯形3_8" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧梯形3_9" type="mesh" mesh="beijia_外侧梯形3_9" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧横杆3_10" type="mesh" mesh="beijia_外侧横杆3_10" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧横杆3_11" type="mesh" mesh="beijia_外侧横杆3_11" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧横杆3_12" type="mesh" mesh="beijia_外侧横杆3_12" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧横杆3_13" type="mesh" mesh="beijia_外侧横杆3_13" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧横杆3_2" type="mesh" mesh="beijia_外侧横杆3_2" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧横杆3_3" type="mesh" mesh="beijia_外侧横杆3_3" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧横杆3_4" type="mesh" mesh="beijia_外侧横杆3_4" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧横杆3_5" type="mesh" mesh="beijia_外侧横杆3_5" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧横杆3_6" type="mesh" mesh="beijia_外侧横杆3_6" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧横杆3_7" type="mesh" mesh="beijia_外侧横杆3_7" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧横杆3_8" type="mesh" mesh="beijia_外侧横杆3_8" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧横杆3_9" type="mesh" mesh="beijia_外侧横杆3_9" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧立杆3_1" type="mesh" mesh="beijia_外侧立杆3_1" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧立杆3_2" type="mesh" mesh="beijia_外侧立杆3_2" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧立杆3_3" type="mesh" mesh="beijia_外侧立杆3_3" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧立杆3_4" type="mesh" mesh="beijia_外侧立杆3_4" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧立杆3_5" type="mesh" mesh="beijia_外侧立杆3_5" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      <geom name="v_beijia_外侧立杆3_7" type="mesh" mesh="beijia_外侧立杆3_7" rgba="0.70 0.72 0.76 1" contype="0" conaffinity="0" group="1"/>
+      </body>
+
+      <!-- 简化碰撞体：先用一个透明 box 保证不会穿地板 -->
+      <geom name="backframe_collision" type="box"
+            pos="0 0 0"
+            size="1.65 0.6 1.84"
+            rgba="0 0 0 0"
+            contype="1" conaffinity="1"
+            mass="80"/>
+    </body>
+  </worldbody>
+</mujoco>
