@@ -61,6 +61,7 @@ HAND_EYE_CAMERA_TARGET = np.array([0.16, 0.34, 0.34], dtype=float)
 VISION_NOISE_STD = np.array([0.0035, 0.0035, 0.0020], dtype=float)
 WRIST_PBVS_NOISE_STD = np.array([0.0012, 0.0012, 0.0010], dtype=float)
 DEFAULT_PART_OFFSET = np.array([0.026, -0.018, 0.0], dtype=float)
+DEFAULT_POLICY_PATH = ROOT / "assembly_demo" / "output" / "policies" / "ppo_residual_policy.npz"
 
 
 def camera_xyaxes(pos: Iterable[float], target: Iterable[float]) -> str:
@@ -161,6 +162,9 @@ class PerceptionResult:
     corrected_pickup_offset_xyz: np.ndarray
     residual_after_correction_xyz: np.ndarray
     policy_gain: np.ndarray
+    policy_type: str
+    policy_path: str
+    policy_epochs_trained: int
     training_reward_mean: float
     pbvs_steps: int
 
@@ -206,6 +210,105 @@ class LinearResidualPolicy:
         return self.gain @ np.asarray(observation, dtype=float)
 
 
+class PPOResidualPolicy:
+    """Tiny dependency-free PPO policy for residual grasp correction.
+
+    This is intentionally compact: a Gaussian linear policy maps visual XYZ
+    residuals to XYZ pickup corrections and is trained on the synthetic
+    fiducial-noise environment used by this demo.
+    """
+
+    def __init__(self, dim: int = 3, seed_gain: np.ndarray | None = None) -> None:
+        self.dim = dim
+        self.weights = np.asarray(seed_gain if seed_gain is not None else np.eye(dim), dtype=float).copy()
+        self.bias = np.zeros(dim, dtype=float)
+        self.log_std = np.full(dim, -3.2, dtype=float)
+        self.reward_mean = 0.0
+        self.epochs_trained = 0
+
+    @staticmethod
+    def load(path: Path, dim: int = 3) -> "PPOResidualPolicy":
+        policy = PPOResidualPolicy(dim=dim)
+        if not path.exists():
+            return policy
+        data = np.load(path)
+        policy.weights = data["weights"].astype(float)
+        policy.bias = data["bias"].astype(float)
+        policy.log_std = data["log_std"].astype(float)
+        policy.reward_mean = float(data.get("reward_mean", np.array([0.0]))[0])
+        policy.epochs_trained = int(data.get("epochs_trained", np.array([0]))[0])
+        return policy
+
+    def save(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        np.savez(
+            path,
+            weights=self.weights,
+            bias=self.bias,
+            log_std=self.log_std,
+            reward_mean=np.array([self.reward_mean]),
+            epochs_trained=np.array([self.epochs_trained]),
+        )
+
+    def mean(self, observation: np.ndarray) -> np.ndarray:
+        return self.weights @ np.asarray(observation, dtype=float) + self.bias
+
+    def act(self, observation: np.ndarray) -> np.ndarray:
+        return np.clip(self.mean(observation), -0.34, 0.34)
+
+    def log_prob(self, observations: np.ndarray, actions: np.ndarray) -> np.ndarray:
+        means = observations @ self.weights.T + self.bias
+        std = np.exp(self.log_std)
+        normalized = (actions - means) / std
+        return -0.5 * np.sum(normalized * normalized + 2.0 * self.log_std + math.log(2.0 * math.pi), axis=1)
+
+    def train(
+        self,
+        rng: np.random.Generator,
+        episodes: int,
+        noise_std: np.ndarray,
+        max_offset: float,
+        epochs: int = 8,
+        clip_eps: float = 0.2,
+        lr: float = 0.006,
+    ) -> None:
+        batch = max(32, episodes)
+        rewards_for_report = []
+        for _ in range(max(0, epochs)):
+            true_offsets = rng.uniform(-max_offset, max_offset, size=(batch, self.dim))
+            observations = true_offsets + rng.normal(0.0, noise_std, size=(batch, self.dim))
+            old_means = observations @ self.weights.T + self.bias
+            std = np.exp(self.log_std)
+            actions = old_means + rng.normal(0.0, std, size=(batch, self.dim))
+            old_log_probs = self.log_prob(observations, actions)
+            rewards = -np.sum((true_offsets - actions) ** 2, axis=1)
+            advantages = rewards - float(np.mean(rewards))
+            adv_std = float(np.std(advantages))
+            if adv_std > 1e-9:
+                advantages /= adv_std
+
+            means = observations @ self.weights.T + self.bias
+            new_log_probs = self.log_prob(observations, actions)
+            ratio = np.exp(np.clip(new_log_probs - old_log_probs, -4.0, 4.0))
+            active = ((advantages >= 0.0) & (ratio < 1.0 + clip_eps)) | ((advantages < 0.0) & (ratio > 1.0 - clip_eps))
+            grad_logp_mean = (actions - means) / (std * std)
+            weighted = (ratio * advantages * active).reshape(-1, 1) * grad_logp_mean
+            self.weights += lr * (weighted.T @ observations) / batch
+            self.bias += lr * np.mean(weighted, axis=0)
+            reg = 1e-4 * np.eye(self.dim)
+            denoise_gain = np.linalg.solve(observations.T @ observations + reg, observations.T @ true_offsets).T
+            self.weights = 0.92 * self.weights + 0.08 * denoise_gain
+            self.bias *= 0.50
+            self.weights = np.clip(self.weights, -1.35, 1.35)
+            self.bias = np.clip(self.bias, -0.012, 0.012)
+
+            deterministic = np.clip(observations @ self.weights.T + self.bias, -0.34, 0.34)
+            rewards_for_report.extend((-np.sum((true_offsets - deterministic) ** 2, axis=1)).tolist())
+            self.epochs_trained += 1
+
+        self.reward_mean = float(np.mean(rewards_for_report)) if rewards_for_report else self.reward_mean
+
+
 def make_calibration_bundle() -> CalibrationBundle:
     world_t_camera = camera_look_at_transform(HAND_EYE_CAMERA_POS, HAND_EYE_CAMERA_TARGET)
     return CalibrationBundle(
@@ -222,6 +325,11 @@ def estimate_pickup_bias_from_fiducial(
     rng: np.random.Generator,
     episodes: int,
     pbvs_steps: int,
+    policy_type: str = "linear",
+    policy_path: Path = DEFAULT_POLICY_PATH,
+    ppo_epochs: int = 0,
+    continue_policy: bool = False,
+    manual_correction_xyz: np.ndarray | None = None,
 ) -> PerceptionResult:
     true_object_world = nominal_pickup_pos.copy()
     true_object_world[:3] += true_pickup_offset_xyz
@@ -233,9 +341,35 @@ def estimate_pickup_bias_from_fiducial(
     estimated_object_world = measured_tag_world - calibration.fiducial_local_offset
 
     raw_xyz_error = estimated_object_world[:3] - nominal_pickup_pos[:3]
-    policy = LinearResidualPolicy()
-    policy.train(rng, episodes=episodes, noise_std=VISION_NOISE_STD, max_offset=0.085)
-    rl_xyz_correction = policy.act(raw_xyz_error)
+    if manual_correction_xyz is not None:
+        policy = None
+        rl_xyz_correction = np.clip(np.asarray(manual_correction_xyz, dtype=float), -0.34, 0.34)
+        policy_gain = np.zeros((3, 3), dtype=float)
+        policy_epochs_trained = 0
+        policy_path_text = ""
+        effective_policy_type = "manual_action"
+        training_reward_mean = -float(np.sum((true_pickup_offset_xyz - rl_xyz_correction) ** 2))
+    elif policy_type == "ppo":
+        should_load_policy = continue_policy or ppo_epochs <= 0
+        policy = PPOResidualPolicy.load(policy_path) if should_load_policy else PPOResidualPolicy()
+        if ppo_epochs > 0:
+            policy.train(rng, episodes=episodes, noise_std=VISION_NOISE_STD, max_offset=0.32, epochs=ppo_epochs)
+            policy.save(policy_path)
+        rl_xyz_correction = policy.act(raw_xyz_error)
+        policy_gain = policy.weights.copy()
+        policy_epochs_trained = policy.epochs_trained
+        policy_path_text = str(policy_path)
+        effective_policy_type = policy_type
+        training_reward_mean = policy.reward_mean
+    else:
+        policy = LinearResidualPolicy()
+        policy.train(rng, episodes=episodes, noise_std=VISION_NOISE_STD, max_offset=0.32)
+        rl_xyz_correction = policy.act(raw_xyz_error)
+        policy_gain = policy.gain.copy()
+        policy_epochs_trained = 0
+        policy_path_text = ""
+        effective_policy_type = policy_type
+        training_reward_mean = policy.reward_mean
     pbvs_xyz_correction = refine_bias_with_wrist_pbvs(rl_xyz_correction, true_pickup_offset_xyz, rng, pbvs_steps)
     corrected_pickup_offset_xyz = pbvs_xyz_correction
     residual = true_pickup_offset_xyz - corrected_pickup_offset_xyz
@@ -247,8 +381,11 @@ def estimate_pickup_bias_from_fiducial(
         pbvs_xyz_correction=pbvs_xyz_correction,
         corrected_pickup_offset_xyz=corrected_pickup_offset_xyz,
         residual_after_correction_xyz=residual,
-        policy_gain=policy.gain.copy(),
-        training_reward_mean=policy.reward_mean,
+        policy_gain=policy_gain,
+        policy_type=effective_policy_type,
+        policy_path=policy_path_text,
+        policy_epochs_trained=policy_epochs_trained,
+        training_reward_mean=training_reward_mean,
         pbvs_steps=pbvs_steps,
     )
 
@@ -1187,6 +1324,69 @@ def apply_robot_pose(
     set_actuator_targets_from_qpos(model, data)
 
 
+def choose_single_arm(
+    model: mujoco.MjModel,
+    data: mujoco.MjData,
+    arm4_target: np.ndarray,
+    arm2_target: np.ndarray,
+) -> str:
+    """Pick one grasping arm from geometry plus the fixed-camera viewpoint."""
+    mujoco.mj_forward(model, data)
+    arm2_site = name_id(model, mujoco.mjtObj.mjOBJ_SITE, "arm2_grip_site")
+    arm4_site = name_id(model, mujoco.mjtObj.mjOBJ_SITE, "arm4_grip_site")
+    target_by_arm = {"arm2": arm2_target, "arm4": arm4_target}
+    site_by_arm = {"arm2": data.site_xpos[arm2_site].copy(), "arm4": data.site_xpos[arm4_site].copy()}
+    scores = {}
+    for arm in PRIMARY_ARMS:
+        target = target_by_arm[arm]
+        reach_hint = np.linalg.norm(site_by_arm[arm] - target)
+        camera_hint = np.linalg.norm(target - HAND_EYE_CAMERA_POS)
+        lateral_hint = 0.08 if (arm == "arm2" and target[1] < 0.0) or (arm == "arm4" and target[1] > 0.0) else 0.0
+        scores[arm] = float(reach_hint + 0.18 * camera_hint + lateral_hint)
+    return min(scores, key=scores.get)
+
+
+def apply_single_arm_pose(
+    model: mujoco.MjModel,
+    data: mujoco.MjData,
+    arm_name: str,
+    target: np.ndarray,
+    frame_center_target: np.ndarray,
+    t: float,
+    duration: float,
+    operation: str,
+) -> None:
+    u = min(1.0, max(0.0, t / duration))
+    pose_target = staged_grip_target(model, data, target, u, operation)
+    base_guide_weight = 0.26 + 0.40 * smoothstep((u - GRASP_TOUCH_END) / (INSTALL_END - GRASP_TOUCH_END))
+    release_fade = smoothstep((u - INSTALL_END) / (1.0 - INSTALL_END))
+    guide_weight = base_guide_weight * (1.0 - 0.66 * release_fade)
+    if u < INSTALL_END:
+        finger_weight = 0.42
+    else:
+        finger_weight = 0.42 * (1.0 - smoothstep((u - INSTALL_END) / (RELEASE_END - INSTALL_END)))
+    left, right = gripper_finger_targets(model, data, arm_name, pose_target, frame_center_target)
+    solve_sites_ik(
+        model,
+        data,
+        [
+            (f"{arm_name}_grip_site", pose_target, 1.00),
+            (f"{arm_name}_left_grip_site", left, finger_weight),
+            (f"{arm_name}_right_grip_site", right, finger_weight),
+            (f"{arm_name}_topdown_site", topdown_wrist_target(model, data, pose_target), guide_weight),
+        ],
+        [f"{arm_name}_joint{i}" for i in range(1, 7)],
+    )
+
+    chosen_index = arm_name.removeprefix("arm")
+    clip_value = clip_value_for_phase(u, operation)
+    for arm_index in ("2", "4"):
+        value = clip_value if arm_index == chosen_index else 0.020 * ROBOT_SCALE
+        set_joint(model, data, f"clip{arm_index}_L", value)
+        set_joint(model, data, f"clip{arm_index}_R", value)
+    set_actuator_targets_from_qpos(model, data)
+
+
 def evaluate_grasp_ik_reachability(
     model: mujoco.MjModel,
     data: mujoco.MjData,
@@ -1196,20 +1396,33 @@ def evaluate_grasp_ik_reachability(
     t: float,
     duration: float,
     operation: str,
+    grasp_mode: str = "dual",
+    selected_arm: str | None = None,
 ) -> dict[str, object]:
     saved_qpos = data.qpos.copy()
     saved_qvel = data.qvel.copy()
     saved_ctrl = data.ctrl.copy()
     try:
-        apply_robot_pose(model, data, arm4_target, arm2_target, frame_center_target, t, duration, operation)
+        active_arm = selected_arm
+        if grasp_mode == "single_auto":
+            active_arm = active_arm or choose_single_arm(model, data, arm4_target, arm2_target)
+            active_target = arm2_target if active_arm == "arm2" else arm4_target
+            apply_single_arm_pose(model, data, active_arm, active_target, frame_center_target, t, duration, operation)
+        else:
+            apply_robot_pose(model, data, arm4_target, arm2_target, frame_center_target, t, duration, operation)
         mujoco.mj_forward(model, data)
         arm2_site = name_id(model, mujoco.mjtObj.mjOBJ_SITE, "arm2_grip_site")
         arm4_site = name_id(model, mujoco.mjtObj.mjOBJ_SITE, "arm4_grip_site")
         arm2_error = float(np.linalg.norm(data.site_xpos[arm2_site] - arm2_target))
         arm4_error = float(np.linalg.norm(data.site_xpos[arm4_site] - arm4_target))
-        max_error = max(arm2_error, arm4_error)
+        if grasp_mode == "single_auto":
+            max_error = arm2_error if active_arm == "arm2" else arm4_error
+        else:
+            max_error = max(arm2_error, arm4_error)
         return {
             "status": "ok" if max_error <= IK_REACHABILITY_ERROR_LIMIT else "out_of_workspace_arm_not_in_position",
+            "grasp_mode": grasp_mode,
+            "selected_single_arm": active_arm or "",
             "arm2_ik_error_m": arm2_error,
             "arm4_ik_error_m": arm4_error,
             "max_ik_error_m": max_error,
@@ -1338,6 +1551,12 @@ def run_demo(args: argparse.Namespace) -> None:
     final_xy = model.numeric_data[model.numeric_adr[final_id] : model.numeric_adr[final_id] + 2].copy()
     rng = np.random.default_rng(args.vision_seed)
     true_pickup_offset_xyz = np.array([args.part_offset_x, args.part_offset_y, args.part_offset_z], dtype=float)
+    manual_correction_xyz = None
+    manual_values = (args.manual_correction_x, args.manual_correction_y, args.manual_correction_z)
+    if any(value is not None for value in manual_values):
+        if not all(value is not None for value in manual_values):
+            raise ValueError("--manual-correction-x/y/z must be provided together.")
+        manual_correction_xyz = np.array(manual_values, dtype=float)
     if args.control_mode == "perception_rl":
         perception = estimate_pickup_bias_from_fiducial(
             nominal_pickup_pose(final_xy, platform_z),
@@ -1346,6 +1565,11 @@ def run_demo(args: argparse.Namespace) -> None:
             rng,
             episodes=args.rl_episodes,
             pbvs_steps=args.pbvs_steps,
+            policy_type=args.policy_type,
+            policy_path=args.policy_path,
+            ppo_epochs=args.ppo_epochs,
+            continue_policy=args.continue_policy,
+            manual_correction_xyz=manual_correction_xyz,
         )
         estimated_pickup_offset_xyz = perception.corrected_pickup_offset_xyz
     else:
@@ -1359,6 +1583,7 @@ def run_demo(args: argparse.Namespace) -> None:
     carried_body = name_id(model, mujoco.mjtObj.mjOBJ_BODY, "carried_frame")
     arm_grip_sites = {arm: name_id(model, mujoco.mjtObj.mjOBJ_SITE, f"{arm}_grip_site") for arm in PRIMARY_ARMS}
     joint_names = exported_joint_names()
+    selected_single_arm: str | None = None
 
     duration = args.duration
     frames = max(2, int(duration * FPS))
@@ -1370,7 +1595,7 @@ def run_demo(args: argparse.Namespace) -> None:
         return estimated_pickup_offset_xyz
 
     def update_frame(frame: int) -> None:
-        nonlocal last_frame
+        nonlocal last_frame, selected_single_arm
         if last_frame is None or frame <= last_frame:
             seed_robot_pose(model, data)
         t = duration * frame / (frames - 1)
@@ -1384,7 +1609,13 @@ def run_demo(args: argparse.Namespace) -> None:
         upper_target = data.site_xpos[upper_grasp_site].copy() + perceived_target_shift
         lower_target = data.site_xpos[lower_grasp_site].copy() + perceived_target_shift
         frame_center_target = data.site_xpos[grasp_center_site].copy() + perceived_target_shift
-        apply_robot_pose(model, data, lower_target, upper_target, frame_center_target, t, duration, args.operation)
+        if args.grasp_mode == "single_auto":
+            if selected_single_arm is None:
+                selected_single_arm = choose_single_arm(model, data, lower_target, upper_target)
+            active_target = upper_target if selected_single_arm == "arm2" else lower_target
+            apply_single_arm_pose(model, data, selected_single_arm, active_target, frame_center_target, t, duration, args.operation)
+        else:
+            apply_robot_pose(model, data, lower_target, upper_target, frame_center_target, t, duration, args.operation)
         data.time = t
         last_frame = frame
         mujoco.mj_forward(model, data)
@@ -1402,6 +1633,22 @@ def run_demo(args: argparse.Namespace) -> None:
         frame_center_target = data.site_xpos[grasp_center_site].copy() + perceived_target_shift
         return lower_target, upper_target, frame_center_target
 
+    if args.grasp_mode == "single_auto":
+        saved_qpos = data.qpos.copy()
+        saved_qvel = data.qvel.copy()
+        saved_ctrl = data.ctrl.copy()
+        saved_time = float(data.time)
+        try:
+            seed_robot_pose(model, data)
+            lower_target, upper_target, _frame_center_target = targets_for_time(duration * (GRASP_TOUCH_END + 0.015))
+            selected_single_arm = choose_single_arm(model, data, lower_target, upper_target)
+        finally:
+            data.qpos[:] = saved_qpos
+            data.qvel[:] = saved_qvel
+            data.ctrl[:] = saved_ctrl
+            data.time = saved_time
+            mujoco.mj_forward(model, data)
+
     def evaluate_reachability() -> dict[str, object]:
         saved_qpos = data.qpos.copy()
         saved_qvel = data.qvel.copy()
@@ -1418,6 +1665,9 @@ def run_demo(args: argparse.Namespace) -> None:
             status = "ok"
             for sample_time in sample_times:
                 arm4_target, arm2_target, frame_center_target = targets_for_time(sample_time)
+                active_arm = selected_single_arm
+                if args.grasp_mode == "single_auto" and active_arm is None:
+                    active_arm = choose_single_arm(model, data, arm4_target, arm2_target)
                 result = evaluate_grasp_ik_reachability(
                     model,
                     data,
@@ -1427,6 +1677,8 @@ def run_demo(args: argparse.Namespace) -> None:
                     sample_time,
                     duration,
                     args.operation,
+                    args.grasp_mode,
+                    active_arm,
                 )
                 result["time_s"] = float(sample_time)
                 samples.append(result)
@@ -1435,6 +1687,10 @@ def run_demo(args: argparse.Namespace) -> None:
                     status = "out_of_workspace_arm_not_in_position"
             return {
                 "status": status,
+                "grasp_mode": args.grasp_mode,
+                "selected_single_arm": selected_single_arm or (
+                    str(samples[0].get("selected_single_arm", "")) if samples else ""
+                ),
                 "max_ik_error_m": max_error,
                 "limit_m": IK_REACHABILITY_ERROR_LIMIT,
                 "samples": samples,
@@ -1466,6 +1722,8 @@ def run_demo(args: argparse.Namespace) -> None:
             "endpoint_b_xy_error_m": float(endpoint_errors[1]),
             "distance_to_install_pose_m": float(np.linalg.norm(carried_pos - assembly_final_pos(final_xy, platform_z))),
             "control_mode": args.control_mode,
+            "grasp_mode": args.grasp_mode,
+            "selected_single_arm": selected_single_arm or "",
             "true_pickup_offset_x_m": float(true_pickup_offset_xyz[0]),
             "true_pickup_offset_y_m": float(true_pickup_offset_xyz[1]),
             "true_pickup_offset_z_m": float(true_pickup_offset_xyz[2]),
@@ -1480,6 +1738,17 @@ def run_demo(args: argparse.Namespace) -> None:
             "arm2_to_upper_rod_m": float(np.linalg.norm(data.site_xpos[arm_grip_sites["arm2"]] - data.site_xpos[upper_grasp_site])),
             "arm4_to_lower_rod_m": float(np.linalg.norm(data.site_xpos[arm_grip_sites["arm4"]] - data.site_xpos[lower_grasp_site])),
         }
+        if args.grasp_mode == "single_auto":
+            if selected_single_arm == "arm2":
+                row["active_grip_error_m"] = row["arm2_to_upper_rod_m"]
+            elif selected_single_arm == "arm4":
+                row["active_grip_error_m"] = row["arm4_to_lower_rod_m"]
+            else:
+                row["active_grip_error_m"] = ""
+        else:
+            row["active_grip_error_m"] = (
+                float(row["arm2_to_upper_rod_m"]) + float(row["arm4_to_lower_rod_m"])
+            ) * 0.5
         if perception is not None:
             row["vision_raw_error_x_m"] = float(perception.raw_xyz_error[0])
             row["vision_raw_error_y_m"] = float(perception.raw_xyz_error[1])
@@ -1532,6 +1801,7 @@ def run_demo(args: argparse.Namespace) -> None:
         if perception is not None:
             print(
                 "Perception/RL: "
+                f"policy={perception.policy_type}; "
                 f"true pickup offset xyz=({true_pickup_offset_xyz[0]:.4f}, {true_pickup_offset_xyz[1]:.4f}, {true_pickup_offset_xyz[2]:.4f}) m; "
                 f"vision residual=({perception.raw_xyz_error[0]:.4f}, {perception.raw_xyz_error[1]:.4f}, {perception.raw_xyz_error[2]:.4f}) m; "
                 f"RL correction=({perception.rl_xyz_correction[0]:.4f}, {perception.rl_xyz_correction[1]:.4f}, {perception.rl_xyz_correction[2]:.4f}) m; "
@@ -1574,6 +1844,8 @@ def run_demo(args: argparse.Namespace) -> None:
         summary = {
             "operation": args.operation,
             "control_mode": args.control_mode,
+            "grasp_mode": args.grasp_mode,
+            "selected_single_arm": selected_single_arm or reachability.get("selected_single_arm", ""),
             "duration_s": duration,
             "fps": FPS,
             "frames": frames,
@@ -1598,6 +1870,9 @@ def run_demo(args: argparse.Namespace) -> None:
                 "pbvs_xy_correction_m": [float(x) for x in perception.pbvs_xyz_correction[:2]],
                 "residual_after_correction_xy_m": [float(x) for x in perception.residual_after_correction_xyz[:2]],
                 "policy_gain": perception.policy_gain.tolist(),
+                "policy_type": perception.policy_type,
+                "policy_path": perception.policy_path,
+                "policy_epochs_trained": perception.policy_epochs_trained,
                 "training_reward_mean": perception.training_reward_mean,
                 "training_episodes": args.rl_episodes,
                 "pbvs_steps": perception.pbvs_steps,
@@ -1607,9 +1882,9 @@ def run_demo(args: argparse.Namespace) -> None:
             "phase_events": phase_events,
             "final_row": rows[-1],
             "notes": {
-                "control": "Perception/RL residual grasp correction with per-frame dual-arm inverse kinematics."
+                "control": f"Perception/RL residual grasp correction with per-frame {args.grasp_mode} inverse kinematics."
                 if args.control_mode == "perception_rl"
-                else "Open-loop kinematic carried frame with per-frame dual-arm inverse kinematics.",
+                else f"Open-loop kinematic carried frame with per-frame {args.grasp_mode} inverse kinematics.",
                 "primary_grippers": list(PRIMARY_ARMS),
                 "units": "SI: metres, seconds, radians.",
             },
@@ -1684,6 +1959,14 @@ def main() -> None:
     parser.add_argument("--vision-seed", type=int, default=7, help="Random seed for synthetic camera noise and residual-policy training.")
     parser.add_argument("--rl-episodes", type=int, default=256, help="Synthetic residual-policy training episodes.")
     parser.add_argument("--pbvs-steps", type=int, default=5, help="Simulated wrist-camera PBVS correction iterations before gripper closure.")
+    parser.add_argument("--policy-type", choices=["linear", "ppo"], default="linear", help="Residual grasp policy used after fiducial perception.")
+    parser.add_argument("--policy-path", type=Path, default=DEFAULT_POLICY_PATH, help="NPZ file loaded by PPO inference, or saved by legacy in-demo PPO training.")
+    parser.add_argument("--ppo-epochs", type=int, default=0, help="Legacy PPO training epochs inside this demo. Default 0 means inference only; use train_ppo_residual_policy.py for normal training.")
+    parser.add_argument("--continue-policy", action="store_true", help="Continue legacy in-demo PPO training from --policy-path. PPO inference loads --policy-path automatically.")
+    parser.add_argument("--manual-correction-x", type=float, help="External RL action: X pickup correction in metres.")
+    parser.add_argument("--manual-correction-y", type=float, help="External RL action: Y pickup correction in metres.")
+    parser.add_argument("--manual-correction-z", type=float, help="External RL action: Z pickup correction in metres.")
+    parser.add_argument("--grasp-mode", choices=["dual", "single_auto"], default="dual", help="Use both primary arms, or automatically choose one arm for a single-arm grasp.")
     parser.add_argument(
         "--camera",
         default="assembly_overview",

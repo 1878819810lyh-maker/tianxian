@@ -99,6 +99,8 @@ def append_runs_index(base_dir: Path, run_dir: Path, run_id: str, run_mode: str,
         "part_offset_y_m",
         "part_offset_z_m",
         "vision_seed",
+        "policy_type",
+        "grasp_mode",
         "open_loop_contact_mean_m",
         "perception_rl_contact_mean_m",
         "perception_rl_residual_m",
@@ -115,6 +117,8 @@ def append_runs_index(base_dir: Path, run_dir: Path, run_id: str, run_mode: str,
         "part_offset_y_m": f"{args.part_offset_y:.9f}",
         "part_offset_z_m": f"{args.part_offset_z:.9f}",
         "vision_seed": args.vision_seed,
+        "policy_type": args.policy_type,
+        "grasp_mode": args.grasp_mode,
         "open_loop_contact_mean_m": fmt_metric(by_mode["open_loop"]["contact_mean_grip_error_m"]) if "open_loop" in by_mode else "",
         "perception_rl_contact_mean_m": fmt_metric(by_mode["perception_rl"]["contact_mean_grip_error_m"]) if "perception_rl" in by_mode else "",
         "perception_rl_residual_m": fmt_metric(by_mode["perception_rl"]["rl_residual_norm_m"]) if "perception_rl" in by_mode else "",
@@ -132,7 +136,7 @@ def append_runs_index(base_dir: Path, run_dir: Path, run_id: str, run_mode: str,
 
 
 def demo_command(mode: str, args: argparse.Namespace) -> list[str]:
-    return [
+    command = [
         sys.executable,
         str(DEMO),
         "--control-mode",
@@ -153,10 +157,21 @@ def demo_command(mode: str, args: argparse.Namespace) -> list[str]:
         str(args.rl_episodes),
         "--pbvs-steps",
         str(args.pbvs_steps),
+        "--policy-type",
+        args.policy_type,
+        "--policy-path",
+        str(args.policy_path),
+        "--ppo-epochs",
+        str(args.ppo_epochs),
+        "--grasp-mode",
+        args.grasp_mode,
         "--camera",
         args.camera,
         "--fixed-camera",
     ]
+    if args.continue_policy:
+        command.append("--continue-policy")
+    return command
 
 
 def run_demo(
@@ -186,6 +201,73 @@ def run_viewer_once(mode: str, args: argparse.Namespace) -> None:
     run_command(command, env=os.environ.copy())
 
 
+def run_ppo_training_viewer(args: argparse.Namespace) -> None:
+    if args.policy_type != "ppo" or args.ppo_epochs <= 0:
+        return
+    total_epochs = args.ppo_epochs
+    original_continue = args.continue_policy
+    print(
+        "Showing PPO training rollout after each epoch. "
+        "Close the MuJoCo window after each rollout to continue to the next epoch."
+    )
+    for epoch_index in range(total_epochs):
+        epoch_args = argparse.Namespace(**vars(args))
+        epoch_args.ppo_epochs = 1
+        epoch_args.continue_policy = original_continue or epoch_index > 0
+        command = demo_command("perception_rl", epoch_args)
+        command.extend(["--viewer"])
+        print(f"PPO visual epoch {epoch_index + 1}/{total_epochs}")
+        try:
+            run_command(command, env=os.environ.copy())
+        except subprocess.CalledProcessError as exc:
+            print(
+                "WARNING: MuJoCo viewer failed during PPO training visualization. "
+                "The current policy file may still have been updated before the viewer error. "
+                "For normal training, use train_ppo_residual_policy.py; for demo visualization, use --record-video --no-viewer if GLX/GLFW is unstable. "
+                f"epoch={epoch_index + 1}, exit_code={exc.returncode}"
+            )
+            break
+    args.continue_policy = True
+    args.ppo_epochs = 0
+
+
+def record_ppo_training_rollouts(args: argparse.Namespace, output_dir: Path) -> list[Path]:
+    if args.policy_type != "ppo" or args.ppo_epochs <= 0:
+        return []
+    total_epochs = args.ppo_epochs
+    original_continue = args.continue_policy
+    videos: list[Path] = []
+    training_dir = output_dir / "ppo_training_rollouts"
+    training_dir.mkdir(parents=True, exist_ok=True)
+    for epoch_index in range(total_epochs):
+        epoch_args = argparse.Namespace(**vars(args))
+        epoch_args.ppo_epochs = 1
+        epoch_args.continue_policy = original_continue or epoch_index > 0
+        video_path = training_dir / f"epoch_{epoch_index + 1:03d}.mp4"
+        command = demo_command("perception_rl", epoch_args)
+        command.extend(
+            [
+                "--no-viewer",
+                "--record",
+                str(video_path),
+                "--width",
+                str(args.width),
+                "--height",
+                str(args.height),
+            ]
+        )
+        env = os.environ.copy()
+        env.setdefault("MUJOCO_GL", args.mujoco_gl)
+        env.setdefault("PYOPENGL_PLATFORM", args.mujoco_gl)
+        print(f"Recording PPO visual epoch {epoch_index + 1}/{total_epochs}: {video_path}")
+        run_command(command, env=env)
+        validate_mp4(video_path)
+        videos.append(video_path)
+    args.continue_policy = True
+    args.ppo_epochs = 0
+    return videos
+
+
 def load_rows(csv_path: Path) -> list[dict[str, str]]:
     with csv_path.open(newline="", encoding="utf-8") as handle:
         return list(csv.DictReader(handle))
@@ -203,9 +285,9 @@ def metrics_for(csv_path: Path, summary_path: Path) -> dict[str, float | str]:
     final = summary["final_row"]
 
     def dual_grip_error(row: dict[str, str]) -> float:
-        return (
-            float(row["arm2_to_upper_rod_m"]) + float(row["arm4_to_lower_rod_m"])
-        ) * 0.5
+        if row.get("active_grip_error_m", "") != "":
+            return float(row["active_grip_error_m"])
+        return (float(row["arm2_to_upper_rod_m"]) + float(row["arm4_to_lower_rod_m"])) * 0.5
 
     contact_errors = [dual_grip_error(row) for row in contact_rows]
     grasp_errors = [dual_grip_error(row) for row in grasp_rows]
@@ -214,6 +296,9 @@ def metrics_for(csv_path: Path, summary_path: Path) -> dict[str, float | str]:
     ) * 0.5
     metric: dict[str, float | str] = {
         "mode": str(summary["control_mode"]),
+        "policy_type": str(summary.get("perception", {}).get("policy_type", "")) if summary.get("perception") else "",
+        "grasp_mode": str(summary.get("grasp_mode", "dual")),
+        "selected_single_arm": str(summary.get("selected_single_arm", "")),
         "contact_mean_grip_error_m": mean(contact_errors),
         "contact_min_grip_error_m": min(contact_errors),
         "contact_max_grip_error_m": max(contact_errors),
@@ -254,6 +339,9 @@ def metrics_for(csv_path: Path, summary_path: Path) -> dict[str, float | str]:
 def write_metrics_csv(metrics: list[dict[str, float | str]], path: Path) -> None:
     fields = [
         "mode",
+        "policy_type",
+        "grasp_mode",
+        "selected_single_arm",
         "contact_mean_grip_error_m",
         "contact_min_grip_error_m",
         "contact_max_grip_error_m",
@@ -288,6 +376,7 @@ def write_markdown(
     run_mode: str,
     offset_xyz: tuple[float, float, float],
     run_dir: Path,
+    ppo_training_videos: list[Path] | None = None,
 ) -> None:
     lines = [
         "# Open-loop vs Perception/RL Comparison",
@@ -297,6 +386,9 @@ def write_markdown(
         f"- run directory: `{report_path(run_dir)}`",
         f"- mode: `{run_mode}`",
         f"- carried-frame center offset xyz: `({offset_xyz[0]:.4f}, {offset_xyz[1]:.4f}, {offset_xyz[2]:.4f}) m`",
+        f"- residual policy: `{metrics[1].get('policy_type', '-') if len(metrics) > 1 else '-'}`",
+        f"- grasp mode: `{metrics[0].get('grasp_mode', '-') if metrics else '-'}`",
+        f"- selected single arm: `{metrics[0].get('selected_single_arm', '') if metrics else ''}`",
         "",
         "## Videos",
         "",
@@ -304,6 +396,10 @@ def write_markdown(
     for mode, video in videos.items():
         if video is not None:
             lines.append(f"- `{mode}`: `{report_path(video)}`")
+    if ppo_training_videos:
+        lines.extend(["", "## PPO Training Rollouts", ""])
+        for video in ppo_training_videos:
+            lines.append(f"- `{video.stem}`: `{report_path(video)}`")
     lines.extend(
         [
             "",
@@ -345,7 +441,7 @@ def write_svg_chart(metrics: list[dict[str, float | str]], path: Path) -> None:
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
         '<rect width="100%" height="100%" fill="#ffffff"/>',
         '<text x="38" y="38" font-family="Arial" font-size="22" font-weight="700">Open-loop vs Perception/RL</text>',
-        '<text x="38" y="64" font-family="Arial" font-size="14" fill="#555">Contact-stage mean dual-gripper error, lower is better</text>',
+        '<text x="38" y="64" font-family="Arial" font-size="14" fill="#555">Contact-stage mean active-gripper error, lower is better</text>',
         f'<line x1="{margin}" y1="{height - margin}" x2="{width - 35}" y2="{height - margin}" stroke="#333"/>',
         f'<line x1="{margin}" y1="{height - margin}" x2="{margin}" y2="90" stroke="#333"/>',
     ]
@@ -374,7 +470,7 @@ def write_chart(metrics: list[dict[str, float | str]], output_dir: Path) -> Path
         fig, ax = plt.subplots(figsize=(8.0, 4.6), dpi=160)
         bars = ax.bar(labels, values, color=["#d65f36", "#2f8f83"])
         ax.set_title("Open-loop vs Perception/RL")
-        ax.set_ylabel("Contact mean dual-gripper error (m)")
+        ax.set_ylabel("Contact mean active-gripper error (m)")
         ax.grid(axis="y", alpha=0.25)
         for bar, value in zip(bars, values):
             ax.text(bar.get_x() + bar.get_width() / 2, value, f"{value:.4f} m", ha="center", va="bottom")
@@ -390,7 +486,7 @@ def write_chart(metrics: list[dict[str, float | str]], output_dir: Path) -> Path
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate open-loop/perception-RL metrics, show one MuJoCo demo, and optionally record videos.")
+    parser = argparse.ArgumentParser(description="Run open-loop/perception-RL inference demos, write metrics, and optionally show a viewer or record videos.")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--flat-output", action="store_true", help="Write files directly into --output-dir instead of creating a timestamped run folder.")
     parser.add_argument("--operation", choices=["insert", "approach"], default="insert")
@@ -404,6 +500,13 @@ def main() -> None:
     parser.add_argument("--vision-seed", type=int, help="Seed for vision noise and random offset. Omit it to vary every run.")
     parser.add_argument("--rl-episodes", type=int, default=256)
     parser.add_argument("--pbvs-steps", type=int, default=5)
+    parser.add_argument("--policy-type", choices=["linear", "ppo"], default="linear", help="Residual policy type used by perception_rl.")
+    parser.add_argument("--policy-path", type=Path, default=ROOT / "assembly_demo" / "output" / "policies" / "ppo_residual_policy.npz")
+    parser.add_argument("--ppo-epochs", type=int, default=0, help="Legacy in-demo PPO epochs. Default 0 means inference only; use train_ppo_residual_policy.py for normal PPO training.")
+    parser.add_argument("--continue-policy", action="store_true", help="Load --policy-path before legacy in-demo PPO training. In normal inference, PPO policies are loaded automatically.")
+    parser.add_argument("--show-ppo-training", action="store_true", help="Legacy option: after each in-demo PPO epoch, open a MuJoCo rollout with the current policy.")
+    parser.add_argument("--record-ppo-training", action="store_true", help="Legacy option: after each in-demo PPO epoch, record a MuJoCo rollout MP4 instead of opening a viewer.")
+    parser.add_argument("--grasp-mode", choices=["dual", "single_auto"], default="dual", help="Use dual-arm grasping or automatically selected single-arm grasping.")
     parser.add_argument(
         "--camera",
         choices=["assembly_overview", "insert_closeup", "handeye_camera", "arm2_wrist_camera", "arm4_wrist_camera"],
@@ -423,6 +526,9 @@ def main() -> None:
         help="Which control mode to show in the MuJoCo viewer. Default shows open-loop first, then perception/RL.",
     )
     args = parser.parse_args()
+    args.requested_ppo_epochs = args.ppo_epochs
+    if args.policy_type == "ppo" and args.ppo_epochs <= 0:
+        args.continue_policy = True
     if args.skip_video:
         args.record_video = False
 
@@ -446,6 +552,13 @@ def main() -> None:
 
     run_id = make_run_id(run_mode, args.vision_seed)
     run_dir, latest_dir = prepare_output_dirs(args.output_dir, run_id, args.flat_output)
+    ppo_training_videos: list[Path] = []
+    if args.show_ppo_training and args.record_ppo_training:
+        raise SystemExit("--show-ppo-training and --record-ppo-training cannot be used together.")
+    if args.show_ppo_training:
+        run_ppo_training_viewer(args)
+    elif args.record_ppo_training:
+        ppo_training_videos = record_ppo_training_rollouts(args, run_dir)
     videos: dict[str, Path | None] = {}
     metric_rows: list[dict[str, float | str]] = []
     for mode in ("open_loop", "perception_rl"):
@@ -467,6 +580,15 @@ def main() -> None:
                 "part_offset_xyz_m": [args.part_offset_x, args.part_offset_y, args.part_offset_z],
                 "vision_seed": args.vision_seed,
                 "pbvs_steps": args.pbvs_steps,
+                "policy_type": args.policy_type,
+                "policy_path": str(args.policy_path),
+                "requested_ppo_epochs": args.requested_ppo_epochs,
+                "ppo_epochs": args.ppo_epochs,
+                "continue_policy": args.continue_policy,
+                "show_ppo_training": args.show_ppo_training,
+                "record_ppo_training": args.record_ppo_training,
+                "ppo_training_rollouts": [str(path) for path in ppo_training_videos],
+                "grasp_mode": args.grasp_mode,
                 "camera": args.camera,
                 "width": args.width,
                 "height": args.height,
@@ -481,7 +603,16 @@ def main() -> None:
         + "\n",
         encoding="utf-8",
     )
-    write_markdown(metric_rows, md_path, videos, chart_path, run_mode, (args.part_offset_x, args.part_offset_y, args.part_offset_z), run_dir)
+    write_markdown(
+        metric_rows,
+        md_path,
+        videos,
+        chart_path,
+        run_mode,
+        (args.part_offset_x, args.part_offset_y, args.part_offset_z),
+        run_dir,
+        ppo_training_videos,
+    )
     refresh_latest(run_dir, latest_dir)
     index_path = append_runs_index(args.output_dir, run_dir, run_id, run_mode, args, metric_rows)
     for metric in metric_rows:
