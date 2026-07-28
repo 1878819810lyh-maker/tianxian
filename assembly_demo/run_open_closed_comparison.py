@@ -21,6 +21,7 @@ DEFAULT_OUT = ROOT / "assembly_demo" / "output" / "comparison_report"
 RUNS_DIRNAME = "runs"
 LATEST_DIRNAME = "latest"
 BASE_OFFSET = (0.026, -0.018, 0.0)
+FRAME_STEPS = ("frame_dock", "upper_left_frame", "center_frame", "lower_right_frame")
 CONTACT_PHASES = {"contact_rod", "close_grippers"}
 GRASP_PHASES = {"pregrasp", "contact_rod", "close_grippers"}
 GRASP_SUCCESS_CONTACT_MIN_M = 0.018
@@ -100,6 +101,8 @@ def append_runs_index(base_dir: Path, run_dir: Path, run_id: str, run_mode: str,
         "part_offset_z_m",
         "vision_seed",
         "policy_type",
+        "part_kind",
+        "assembly_step",
         "grasp_mode",
         "open_loop_contact_mean_m",
         "perception_rl_contact_mean_m",
@@ -118,6 +121,8 @@ def append_runs_index(base_dir: Path, run_dir: Path, run_id: str, run_mode: str,
         "part_offset_z_m": f"{args.part_offset_z:.9f}",
         "vision_seed": args.vision_seed,
         "policy_type": args.policy_type,
+        "part_kind": args.part_kind,
+        "assembly_step": args.assembly_step,
         "grasp_mode": args.grasp_mode,
         "open_loop_contact_mean_m": fmt_metric(by_mode["open_loop"]["contact_mean_grip_error_m"]) if "open_loop" in by_mode else "",
         "perception_rl_contact_mean_m": fmt_metric(by_mode["perception_rl"]["contact_mean_grip_error_m"]) if "perception_rl" in by_mode else "",
@@ -143,6 +148,10 @@ def demo_command(mode: str, args: argparse.Namespace) -> list[str]:
         mode,
         "--operation",
         args.operation,
+        "--part-kind",
+        args.part_kind,
+        "--assembly-step",
+        args.assembly_step,
         "--duration",
         str(args.duration),
         "--part-offset-x",
@@ -297,6 +306,8 @@ def metrics_for(csv_path: Path, summary_path: Path) -> dict[str, float | str]:
     metric: dict[str, float | str] = {
         "mode": str(summary["control_mode"]),
         "policy_type": str(summary.get("perception", {}).get("policy_type", "")) if summary.get("perception") else "",
+        "part_kind": str(summary.get("part_kind", "")),
+        "assembly_step": str(summary.get("assembly_step", "")),
         "grasp_mode": str(summary.get("grasp_mode", "dual")),
         "selected_single_arm": str(summary.get("selected_single_arm", "")),
         "contact_mean_grip_error_m": mean(contact_errors),
@@ -340,6 +351,8 @@ def write_metrics_csv(metrics: list[dict[str, float | str]], path: Path) -> None
     fields = [
         "mode",
         "policy_type",
+        "part_kind",
+        "assembly_step",
         "grasp_mode",
         "selected_single_arm",
         "contact_mean_grip_error_m",
@@ -386,6 +399,8 @@ def write_markdown(
         f"- run directory: `{report_path(run_dir)}`",
         f"- mode: `{run_mode}`",
         f"- carried-frame center offset xyz: `({offset_xyz[0]:.4f}, {offset_xyz[1]:.4f}, {offset_xyz[2]:.4f}) m`",
+        f"- part kind: `{metrics[0].get('part_kind', '-') if metrics else '-'}`",
+        f"- assembly step: `{metrics[0].get('assembly_step', '-') if metrics else '-'}`",
         f"- residual policy: `{metrics[1].get('policy_type', '-') if len(metrics) > 1 else '-'}`",
         f"- grasp mode: `{metrics[0].get('grasp_mode', '-') if metrics else '-'}`",
         f"- selected single arm: `{metrics[0].get('selected_single_arm', '') if metrics else ''}`",
@@ -490,6 +505,8 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--flat-output", action="store_true", help="Write files directly into --output-dir instead of creating a timestamped run folder.")
     parser.add_argument("--operation", choices=["insert", "approach"], default="insert")
+    parser.add_argument("--part-kind", choices=["frame"], default="frame", help="Carried object type. The active object is a full hex-frame module.")
+    parser.add_argument("--assembly-step", choices=FRAME_STEPS, default="frame_dock", help="Target frame interface for this assembly action.")
     parser.add_argument("--duration", type=float, default=8.0)
     parser.add_argument("--base", action="store_true", help="Use the fixed baseline pickup offset for teacher-report comparison.")
     parser.add_argument("--part-offset-x", type=float, help="Override carried-frame center X offset. Implies a fixed offset for this run.")
@@ -509,7 +526,7 @@ def main() -> None:
     parser.add_argument("--grasp-mode", choices=["dual", "single_auto"], default="dual", help="Use dual-arm grasping or automatically selected single-arm grasping.")
     parser.add_argument(
         "--camera",
-        choices=["assembly_overview", "insert_closeup", "handeye_camera", "arm2_wrist_camera", "arm4_wrist_camera"],
+        choices=["assembly_overview", "insert_closeup", "frame_sequence_view", "antenna_sequence_view", "handeye_camera", "arm2_wrist_camera", "arm4_wrist_camera"],
         default="assembly_overview",
     )
     parser.add_argument("--width", type=int, default=854)
@@ -580,6 +597,8 @@ def main() -> None:
                 "part_offset_xyz_m": [args.part_offset_x, args.part_offset_y, args.part_offset_z],
                 "vision_seed": args.vision_seed,
                 "pbvs_steps": args.pbvs_steps,
+                "part_kind": args.part_kind,
+                "assembly_step": args.assembly_step,
                 "policy_type": args.policy_type,
                 "policy_path": str(args.policy_path),
                 "requested_ppo_epochs": args.requested_ppo_epochs,

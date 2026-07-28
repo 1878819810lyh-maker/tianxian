@@ -50,8 +50,8 @@ GRASP_CLOSE_END = 0.32
 INSTALL_END = 0.84
 RELEASE_END = 0.92
 IK_REACHABILITY_ERROR_LIMIT = 0.08
-RETRACT_BACKSET = 0.018
-RETRACT_HEIGHT = 0.046
+RETRACT_BACKSET = 0.070
+RETRACT_HEIGHT = 0.125
 RX90 = "0.70710678 0.70710678 0 0"
 FPS = 60
 PRIMARY_ARMS = ("arm2", "arm4")
@@ -62,6 +62,69 @@ VISION_NOISE_STD = np.array([0.0035, 0.0035, 0.0020], dtype=float)
 WRIST_PBVS_NOISE_STD = np.array([0.0012, 0.0012, 0.0010], dtype=float)
 DEFAULT_PART_OFFSET = np.array([0.026, -0.018, 0.0], dtype=float)
 DEFAULT_POLICY_PATH = ROOT / "assembly_demo" / "output" / "policies" / "ppo_residual_policy.npz"
+
+
+@dataclass(frozen=True)
+class FrameAssemblyStep:
+    key: str
+    order: int
+    label: str
+    final_offset_xy: np.ndarray
+    staging_offset_xy: np.ndarray
+    robot_offset_xy: np.ndarray
+    robot_yaw_deg: float
+    rgba: str
+
+
+FRAME_ASSEMBLY_STEPS = (
+    FrameAssemblyStep(
+        key="frame_dock",
+        order=0,
+        label="base frame docking",
+        final_offset_xy=np.array([0.0, 0.0], dtype=float),
+        staging_offset_xy=np.array([0.0, 0.0], dtype=float),
+        robot_offset_xy=np.array([0.0, 0.0], dtype=float),
+        robot_yaw_deg=ROBOT_YAW_DEG,
+        rgba="0.96 0.67 0.25 1",
+    ),
+    FrameAssemblyStep(
+        key="upper_left_frame",
+        order=1,
+        label="upper-left hex frame",
+        final_offset_xy=np.array([-0.56, 0.22], dtype=float),
+        staging_offset_xy=np.array([0.0, 0.0], dtype=float),
+        robot_offset_xy=np.array([-0.045, 0.035], dtype=float),
+        robot_yaw_deg=-22.0,
+        rgba="0.93 0.74 0.24 1",
+    ),
+    FrameAssemblyStep(
+        key="center_frame",
+        order=2,
+        label="center hex frame",
+        final_offset_xy=np.array([0.0, 1.10], dtype=float),
+        staging_offset_xy=np.array([0.0, 0.92], dtype=float),
+        robot_offset_xy=np.array([0.0, 0.060], dtype=float),
+        robot_yaw_deg=-30.0,
+        rgba="0.35 0.78 0.95 1",
+    ),
+    FrameAssemblyStep(
+        key="lower_right_frame",
+        order=3,
+        label="lower-right hex frame",
+        final_offset_xy=np.array([0.56, 0.22], dtype=float),
+        staging_offset_xy=np.array([0.0, 1.84], dtype=float),
+        robot_offset_xy=np.array([0.045, 0.035], dtype=float),
+        robot_yaw_deg=-38.0,
+        rgba="0.68 0.88 0.36 1",
+    ),
+)
+FRAME_STEP_BY_KEY = {step.key: step for step in FRAME_ASSEMBLY_STEPS}
+
+
+def frame_assembly_step(key: str) -> FrameAssemblyStep:
+    if key not in FRAME_STEP_BY_KEY:
+        raise ValueError(f"Unknown assembly step: {key}")
+    return FRAME_STEP_BY_KEY[key]
 
 
 def camera_xyaxes(pos: Iterable[float], target: Iterable[float]) -> str:
@@ -655,6 +718,175 @@ def copy_frame_visual(
         visual.append(copied)
 
 
+def add_frame_sequence_fixture(
+    world: ET.Element,
+    frame_visual: ET.Element,
+    frame_center: np.ndarray,
+    frame_scale: float,
+    platform_edge_xy: np.ndarray,
+    final_xy: np.ndarray,
+    platform_z: float,
+    platform_top: float,
+    active_step: FrameAssemblyStep,
+) -> None:
+    """Visual multi-frame assembly fixture: target poses plus queued frames."""
+    station_z = platform_top + 0.034
+    for step in FRAME_ASSEMBLY_STEPS:
+        if step.key == "frame_dock":
+            continue
+        shifted_edge = platform_edge_xy + step.final_offset_xy
+        center = shifted_edge.mean(axis=0)
+        alpha = 0.56 if step.order < active_step.order else (0.30 if step.order == active_step.order else 0.16)
+        target_frame = add(
+            world,
+            "body",
+            name=f"{step.key}_target_frame_pose",
+            pos=fmt([final_xy[0] + step.final_offset_xy[0], final_xy[1] + step.final_offset_xy[1], platform_z + 0.008 * step.order]),
+            quat=RX90,
+        )
+        copy_frame_visual(target_frame, frame_visual, f"{step.key}_target_", frame_center, frame_scale, step.rgba.replace(" 1", f" {alpha:.2f}"))
+        add(
+            world,
+            "geom",
+            name=f"{step.key}_target_bar",
+            type="capsule",
+            fromto=fmt([shifted_edge[0, 0], shifted_edge[0, 1], station_z, shifted_edge[1, 0], shifted_edge[1, 1], station_z]),
+            size="0.010",
+            rgba=step.rgba,
+            contype="0",
+            conaffinity="0",
+        )
+        for side, socket_xy in zip(("a", "b"), shifted_edge):
+            add(
+                world,
+                "geom",
+                name=f"{step.key}_socket_{side}",
+                type="cylinder",
+                pos=fmt([socket_xy[0], socket_xy[1], station_z + 0.010]),
+                size="0.026 0.014",
+                rgba=step.rgba,
+                contype="0",
+                conaffinity="0",
+            )
+        for bead in range(step.order):
+            add(
+                world,
+                "geom",
+                name=f"{step.key}_order_bead_{bead + 1}",
+                type="sphere",
+                pos=fmt([center[0] + 0.018 * (bead - 1), center[1] - 0.060, station_z + 0.030]),
+                size="0.010",
+                rgba=step.rgba,
+                contype="0",
+                conaffinity="0",
+            )
+    staging_center = final_xy + np.array([1.58, -0.30])
+    add(
+        world,
+        "geom",
+        name="frame_supply_zone",
+        type="box",
+        pos=fmt([staging_center[0], staging_center[1] + 0.92, platform_top + 0.018]),
+        size="0.620 1.620 0.016",
+        material="tray_dark",
+        contype="0",
+        conaffinity="0",
+    )
+    add(
+        world,
+        "geom",
+        name="frame_supply_left_rail",
+        type="box",
+        pos=fmt([staging_center[0] - 0.640, staging_center[1] + 0.92, platform_top + 0.060]),
+        size="0.018 1.620 0.045",
+        material="tray_rail",
+        contype="0",
+        conaffinity="0",
+    )
+    add(
+        world,
+        "geom",
+        name="frame_supply_right_rail",
+        type="box",
+        pos=fmt([staging_center[0] + 0.640, staging_center[1] + 0.92, platform_top + 0.060]),
+        size="0.018 1.620 0.045",
+        material="tray_rail",
+        contype="0",
+        conaffinity="0",
+    )
+    for step in FRAME_ASSEMBLY_STEPS:
+        if step.key == "frame_dock":
+            continue
+        slot_center = staging_center + step.staging_offset_xy
+        add(
+            world,
+            "geom",
+            name=f"supply_slot_{step.key}_pad",
+            type="box",
+            pos=fmt([slot_center[0], slot_center[1], platform_top + 0.040]),
+            size="0.500 0.355 0.012",
+            material="tray_slot",
+            contype="0",
+            conaffinity="0",
+        )
+        add(
+            world,
+            "geom",
+            name=f"supply_slot_{step.key}_front_stop",
+            type="box",
+            pos=fmt([slot_center[0], slot_center[1] - 0.385, platform_top + 0.070]),
+            size="0.500 0.016 0.038",
+            material="tray_rail",
+            contype="0",
+            conaffinity="0",
+        )
+        add(
+            world,
+            "geom",
+            name=f"supply_slot_{step.key}_back_stop",
+            type="box",
+            pos=fmt([slot_center[0], slot_center[1] + 0.385, platform_top + 0.070]),
+            size="0.500 0.016 0.038",
+            material="tray_rail",
+            contype="0",
+            conaffinity="0",
+        )
+        for bead in range(step.order):
+            add(
+                world,
+                "geom",
+                name=f"supply_slot_{step.key}_order_{bead + 1}",
+                type="sphere",
+                pos=fmt([slot_center[0] - 0.440 + 0.040 * bead, slot_center[1] - 0.305, platform_top + 0.092]),
+                size="0.014",
+                material="tray_label",
+                contype="0",
+                conaffinity="0",
+            )
+        if step.order <= active_step.order:
+            continue
+        center = slot_center
+        queued = add(
+            world,
+            "body",
+            name=f"queued_{step.key}",
+            pos=fmt([center[0], center[1], platform_z + 0.020 * step.order]),
+            quat=RX90,
+        )
+        copy_frame_visual(queued, frame_visual, f"queued_{step.key}_", frame_center, frame_scale, step.rgba.replace(" 1", " 0.72"))
+        add(
+            queued,
+            "geom",
+            name=f"queued_{step.key}_fiducial",
+            type="box",
+            pos=fmt(FIDUCIAL_LOCAL_OFFSET * 0.82 + np.array([0.0, 0.0, 0.012])),
+            size="0.018 0.018 0.002",
+            material="fiducial_white",
+            contype="0",
+            conaffinity="0",
+        )
+
+
 def frame_grip_points(half_x: float, half_depth: float, half_y: float) -> dict[str, np.ndarray]:
     """Marker positions on the two existing inner diagonal rods before the docking side."""
     surface_y = half_depth + GRIP_ROD_TOP_CLEARANCE
@@ -706,7 +938,12 @@ def pbvs_blend(u: float) -> float:
     return 1.0
 
 
-def build_scene_xml(scene_path: Path = SCENE_XML, frame_scale: float = FRAME_SCALE) -> Path:
+def build_scene_xml(
+    scene_path: Path = SCENE_XML,
+    frame_scale: float = FRAME_SCALE,
+    part_kind: str = "frame",
+    assembly_step: str = "frame_dock",
+) -> Path:
     frame_tree = ET.parse(FRAME_XML)
     frame_root = frame_tree.getroot()
     robot_tree = ET.parse(ROBOT_XML)
@@ -720,8 +957,11 @@ def build_scene_xml(scene_path: Path = SCENE_XML, frame_scale: float = FRAME_SCA
     platform_edge_xy = frame_local_xz_to_world_xy(platform_edge_xz)
     plug_edge_xy = frame_local_xz_to_world_xy(plug_edge_xz)
     final_xy = np.mean(platform_edge_xy - plug_edge_xy, axis=0)
-    action_xy = platform_edge_xy.mean(axis=0)
-    grip_focus_xy = final_xy + np.array([-half_x * 0.47, 0.0])
+    active_step = frame_assembly_step(assembly_step)
+    target_platform_edge_xy = platform_edge_xy + active_step.final_offset_xy
+    target_final_xy = final_xy + active_step.final_offset_xy
+    action_xy = target_platform_edge_xy.mean(axis=0)
+    grip_focus_xy = target_final_xy + np.array([-half_x * 0.47, 0.0])
     platform_z = half_depth + 0.035
     platform_top = platform_z + half_depth
     robot_z = platform_top + 0.072 * ROBOT_SCALE
@@ -750,6 +990,10 @@ def build_scene_xml(scene_path: Path = SCENE_XML, frame_scale: float = FRAME_SCA
     add(asset, "material", name="fiducial_black", rgba="0.02 0.02 0.025 1")
     add(asset, "material", name="camera_body", rgba="0.12 0.15 0.17 1")
     add(asset, "material", name="camera_lens", rgba="0.0 0.08 0.14 1")
+    add(asset, "material", name="tray_dark", rgba="0.08 0.09 0.10 1")
+    add(asset, "material", name="tray_slot", rgba="0.16 0.18 0.19 1")
+    add(asset, "material", name="tray_rail", rgba="0.30 0.33 0.34 1")
+    add(asset, "material", name="tray_label", rgba="0.95 0.88 0.42 1")
 
     frame_mesh_dir = FRAME_XML.parent / frame_root.find("compiler").attrib.get("meshdir", "")
     for mesh in frame_root.find("asset").findall("mesh"):
@@ -787,6 +1031,22 @@ def build_scene_xml(scene_path: Path = SCENE_XML, frame_scale: float = FRAME_SCA
             [grip_focus_xy[0], grip_focus_xy[1] + 0.03, 0.34],
         ),
         fovy="42",
+    )
+    add(
+        world,
+        "camera",
+        name="frame_sequence_view",
+        pos=fmt([2.35, -2.05, 2.20]),
+        xyaxes=camera_xyaxes([2.35, -2.05, 2.20], [0.22, 0.72, 0.36]),
+        fovy="58",
+    )
+    add(
+        world,
+        "camera",
+        name="antenna_sequence_view",
+        pos=fmt([2.35, -2.05, 2.20]),
+        xyaxes=camera_xyaxes([2.35, -2.05, 2.20], [0.22, 0.72, 0.36]),
+        fovy="58",
     )
     add(
         world,
@@ -834,8 +1094,9 @@ def build_scene_xml(scene_path: Path = SCENE_XML, frame_scale: float = FRAME_SCA
         add(world, "geom", name=f"{side}_socket_axis_marker", type="capsule", fromto=fmt([sx, sy, socket_z + 0.010, sx, sy, socket_z + 0.130]), size="0.010", material="socket_blue", contype="0", conaffinity="0")
         add(world, "geom", name=f"{side}_install_target_marker", type="sphere", pos=fmt([sx, sy, socket_z + 0.060]), size="0.028", material="socket_blue", contype="0", conaffinity="0")
         add(world, "site", name=f"{side}_socket_site", pos=fmt([sx, sy, socket_z + 0.060]), size="0.014", rgba="0.1 0.8 1 1")
+    add_frame_sequence_fixture(world, frame_visual, frame_center, frame_scale, platform_edge_xy, final_xy, platform_z, platform_top, active_step)
 
-    robot_xy = action_xy * ROBOT_EDGE_ALPHA
+    robot_xy = action_xy * ROBOT_EDGE_ALPHA + active_step.robot_offset_xy
     robot_x = float(robot_xy[0])
     robot_y = float(robot_xy[1])
     robot_body = add(
@@ -843,7 +1104,7 @@ def build_scene_xml(scene_path: Path = SCENE_XML, frame_scale: float = FRAME_SCA
         "body",
         name="robot_on_platform",
         pos=fmt([robot_x, robot_y, robot_z]),
-        quat=z_yaw_quat(ROBOT_YAW_DEG),
+        quat=z_yaw_quat(active_step.robot_yaw_deg),
     )
     for child in robot_root.find("worldbody"):
         if child.tag == "geom" and child.attrib.get("name") == "floor":
@@ -871,7 +1132,7 @@ def build_scene_xml(scene_path: Path = SCENE_XML, frame_scale: float = FRAME_SCA
     carried = add(world, "body", name="carried_frame", pos=fmt(carried_start), quat=RX90)
     add(carried, "freejoint", name="carried_frame_free")
     add(carried, "inertial", pos="0 0 0", mass="3.0", diaginertia="0.08 0.08 0.08")
-    copy_frame_visual(carried, frame_visual, "carried_", frame_center, frame_scale, "0.96 0.67 0.25 1")
+    copy_frame_visual(carried, frame_visual, "carried_", frame_center, frame_scale, active_step.rgba)
     grip_points = frame_grip_points(half_x, half_depth, half_y)
     for side in ("upper", "lower"):
         grip = grip_points[f"{side}_grip"]
@@ -976,6 +1237,8 @@ def build_scene_xml(scene_path: Path = SCENE_XML, frame_scale: float = FRAME_SCA
     add(custom, "numeric", name="platform_z_top", data=fmt([platform_z, platform_top]), size="2")
     add(custom, "numeric", name="dock_edges_xz", data=fmt([*platform_edge_xz.flatten(), *plug_edge_xz.flatten()]), size="8")
     add(custom, "numeric", name="dock_final_xy", data=fmt(final_xy), size="2")
+    add(custom, "numeric", name="assembly_step_final_offset_xy", data=fmt(active_step.final_offset_xy), size="2")
+    add(custom, "numeric", name="robot_base_xy_yaw_for_step", data=fmt([robot_x, robot_y, active_step.robot_yaw_deg]), size="3")
     calibration = make_calibration_bundle()
     add(custom, "numeric", name="world_T_handeye_camera", data=fmt(calibration.world_t_camera.flatten()), size="16")
     add(custom, "numeric", name="fiducial_local_offset", data=fmt(FIDUCIAL_LOCAL_OFFSET), size="3")
@@ -1329,6 +1592,7 @@ def choose_single_arm(
     data: mujoco.MjData,
     arm4_target: np.ndarray,
     arm2_target: np.ndarray,
+    interface_offset_xy: np.ndarray | None = None,
 ) -> str:
     """Pick one grasping arm from geometry plus the fixed-camera viewpoint."""
     mujoco.mj_forward(model, data)
@@ -1342,7 +1606,13 @@ def choose_single_arm(
         reach_hint = np.linalg.norm(site_by_arm[arm] - target)
         camera_hint = np.linalg.norm(target - HAND_EYE_CAMERA_POS)
         lateral_hint = 0.08 if (arm == "arm2" and target[1] < 0.0) or (arm == "arm4" and target[1] > 0.0) else 0.0
-        scores[arm] = float(reach_hint + 0.18 * camera_hint + lateral_hint)
+        interface_hint = 0.0
+        if interface_offset_xy is not None:
+            if float(interface_offset_xy[0]) > 0.025:
+                interface_hint = -0.14 if arm == "arm4" else 0.14
+            elif float(interface_offset_xy[0]) < -0.025:
+                interface_hint = -0.14 if arm == "arm2" else 0.14
+        scores[arm] = float(reach_hint + 0.18 * camera_hint + lateral_hint + interface_hint)
     return min(scores, key=scores.get)
 
 
@@ -1520,6 +1790,15 @@ def make_video_recorder(model: mujoco.MjModel, args: argparse.Namespace):
 
 
 def configure_viewer(viewer, model: mujoco.MjModel, args: argparse.Namespace, focus_xy: np.ndarray) -> None:
+    for flag in (
+        mujoco.mjtVisFlag.mjVIS_CONTACTFORCE,
+        mujoco.mjtVisFlag.mjVIS_CONTACTPOINT,
+        mujoco.mjtVisFlag.mjVIS_CONTACTSPLIT,
+        mujoco.mjtVisFlag.mjVIS_CONSTRAINT,
+        mujoco.mjtVisFlag.mjVIS_PERTFORCE,
+        mujoco.mjtVisFlag.mjVIS_PERTOBJ,
+    ):
+        viewer.opt.flags[flag] = 0
     if args.fixed_camera:
         viewer.cam.fixedcamid = name_id(model, mujoco.mjtObj.mjOBJ_CAMERA, args.camera)
         viewer.cam.type = mujoco.mjtCamera.mjCAMERA_FIXED
@@ -1532,7 +1811,8 @@ def configure_viewer(viewer, model: mujoco.MjModel, args: argparse.Namespace, fo
 
 
 def run_demo(args: argparse.Namespace) -> None:
-    scene_path = build_scene_xml(args.scene, args.frame_scale)
+    active_step = frame_assembly_step(args.assembly_step)
+    scene_path = build_scene_xml(args.scene, args.frame_scale, args.part_kind, args.assembly_step)
     if mujoco is None:
         raise RuntimeError(
             "The scene XML was generated, but the Python package 'mujoco' is not installed; "
@@ -1549,6 +1829,9 @@ def run_demo(args: argparse.Namespace) -> None:
     plug_edge_xz = dock_edges[2:]
     final_id = name_id(model, mujoco.mjtObj.mjOBJ_NUMERIC, "dock_final_xy")
     final_xy = model.numeric_data[model.numeric_adr[final_id] : model.numeric_adr[final_id] + 2].copy()
+    final_xy += active_step.final_offset_xy
+    platform_edge_xy = frame_local_xz_to_world_xy(platform_edge_xz) + active_step.final_offset_xy
+    plug_edge_xy = frame_local_xz_to_world_xy(plug_edge_xz)
     rng = np.random.default_rng(args.vision_seed)
     true_pickup_offset_xyz = np.array([args.part_offset_x, args.part_offset_y, args.part_offset_z], dtype=float)
     manual_correction_xyz = None
@@ -1575,8 +1858,6 @@ def run_demo(args: argparse.Namespace) -> None:
     else:
         perception = None
         estimated_pickup_offset_xyz = np.zeros(3, dtype=float)
-    platform_edge_xy = frame_local_xz_to_world_xy(platform_edge_xz)
-    plug_edge_xy = frame_local_xz_to_world_xy(plug_edge_xz)
     upper_grasp_site = name_id(model, mujoco.mjtObj.mjOBJ_SITE, "carried_frame_grasp_upper")
     lower_grasp_site = name_id(model, mujoco.mjtObj.mjOBJ_SITE, "carried_frame_grasp_lower")
     grasp_center_site = name_id(model, mujoco.mjtObj.mjOBJ_SITE, "carried_frame_grasp_center")
@@ -1611,7 +1892,7 @@ def run_demo(args: argparse.Namespace) -> None:
         frame_center_target = data.site_xpos[grasp_center_site].copy() + perceived_target_shift
         if args.grasp_mode == "single_auto":
             if selected_single_arm is None:
-                selected_single_arm = choose_single_arm(model, data, lower_target, upper_target)
+                selected_single_arm = choose_single_arm(model, data, lower_target, upper_target, active_step.final_offset_xy)
             active_target = upper_target if selected_single_arm == "arm2" else lower_target
             apply_single_arm_pose(model, data, selected_single_arm, active_target, frame_center_target, t, duration, args.operation)
         else:
@@ -1641,7 +1922,7 @@ def run_demo(args: argparse.Namespace) -> None:
         try:
             seed_robot_pose(model, data)
             lower_target, upper_target, _frame_center_target = targets_for_time(duration * (GRASP_TOUCH_END + 0.015))
-            selected_single_arm = choose_single_arm(model, data, lower_target, upper_target)
+            selected_single_arm = choose_single_arm(model, data, lower_target, upper_target, active_step.final_offset_xy)
         finally:
             data.qpos[:] = saved_qpos
             data.qvel[:] = saved_qvel
@@ -1667,7 +1948,7 @@ def run_demo(args: argparse.Namespace) -> None:
                 arm4_target, arm2_target, frame_center_target = targets_for_time(sample_time)
                 active_arm = selected_single_arm
                 if args.grasp_mode == "single_auto" and active_arm is None:
-                    active_arm = choose_single_arm(model, data, arm4_target, arm2_target)
+                    active_arm = choose_single_arm(model, data, arm4_target, arm2_target, active_step.final_offset_xy)
                 result = evaluate_grasp_ik_reachability(
                     model,
                     data,
@@ -1715,6 +1996,9 @@ def run_demo(args: argparse.Namespace) -> None:
             "frame": frame,
             "time_s": round(t, 6),
             "phase": phase_name(u, args.operation),
+            "assembly_step": active_step.key,
+            "assembly_order": active_step.order,
+            "part_kind": args.part_kind,
             "carried_x_m": float(carried_pos[0]),
             "carried_y_m": float(carried_pos[1]),
             "carried_z_m": float(carried_pos[2]),
@@ -1783,6 +2067,7 @@ def run_demo(args: argparse.Namespace) -> None:
         ))
         print(
             "Geometry: large outer side docking; "
+            f"assembly step={active_step.key}; "
             f"edge angle={edge_angle:.2f} deg; "
             f"endpoint A xy err={endpoint_errors[0]:.6f}, "
             f"endpoint B xy err={endpoint_errors[1]:.6f}"
@@ -1844,6 +2129,10 @@ def run_demo(args: argparse.Namespace) -> None:
         summary = {
             "operation": args.operation,
             "control_mode": args.control_mode,
+            "assembly_step": active_step.key,
+            "assembly_order": active_step.order,
+            "assembly_label": active_step.label,
+            "part_kind": args.part_kind,
             "grasp_mode": args.grasp_mode,
             "selected_single_arm": selected_single_arm or reachability.get("selected_single_arm", ""),
             "duration_s": duration,
@@ -1940,6 +2229,13 @@ def main() -> None:
     )
     parser.add_argument("--scene", type=Path, default=SCENE_XML, help="Generated scene XML path.")
     parser.add_argument("--frame-scale", type=float, default=FRAME_SCALE, help="Scale applied to both hex frames.")
+    parser.add_argument("--part-kind", choices=["frame"], default="frame", help="Carried object type. The active object is a full hex-frame module.")
+    parser.add_argument(
+        "--assembly-step",
+        choices=sorted(FRAME_STEP_BY_KEY),
+        default="frame_dock",
+        help="Target station for the current assembly action.",
+    )
     parser.add_argument("--duration", type=float, default=8.0, help="Animation duration in seconds.")
     parser.add_argument(
         "--operation",
@@ -1970,7 +2266,7 @@ def main() -> None:
     parser.add_argument(
         "--camera",
         default="assembly_overview",
-        choices=["assembly_overview", "insert_closeup", "handeye_camera", "arm2_wrist_camera", "arm4_wrist_camera"],
+        choices=["assembly_overview", "insert_closeup", "frame_sequence_view", "antenna_sequence_view", "handeye_camera", "arm2_wrist_camera", "arm4_wrist_camera"],
     )
     parser.add_argument("--fixed-camera", action="store_true", help="Lock the viewer to the selected fixed camera. By default the viewer camera is draggable.")
     parser.add_argument("--check", action="store_true", help="Compile the scene and sample the animation without opening a viewer.")

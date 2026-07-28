@@ -1,11 +1,12 @@
 # Hex Frame Robotic Grasping Demo
 
-本项目是一个基于 MuJoCo 的多机械臂抓取/装配演示工程。当前版本把流程分成两件事：
+本项目是一个基于 MuJoCo 的多机械臂抓取/装配演示工程。当前版本把流程分成三件事：
 
 - **训练**：单独训练 PPO residual policy，保存最好一轮策略、训练指标 CSV 和指标图。
-- **推理/演示**：开环或闭环执行一次抓取，可选择固定基准位置或随机来料位置，可选 viewer 和 MP4 录制。
+- **推理/演示**：开环或闭环执行单步抓取，也可以按顺序执行多六边形机械架子拼接；可选固定基准位置或随机来料位置，可选 viewer 和 MP4 录制。
+- **统计评估**：抓多次并输出平均指标、每次轨迹和汇报表格。
 
-机械臂、架子、杆件网格模型保持不变；算法侧加入了固定相机、手眼标定矩阵、标定码位姿估计、轻量 residual policy、PPO residual policy、手腕相机 PBVS、单臂自动选择和多次统计评估。
+机械臂、架子、杆件网格模型保持不变；算法侧加入了固定相机、手眼标定矩阵、标定码位姿估计、轻量 residual policy、PPO residual policy、手腕相机 PBVS、单臂自动选择、多次统计评估和多六边形架子顺序拼接。
 
 ## 项目结构
 
@@ -14,6 +15,7 @@
 ├── assembly_demo/
 │   ├── hex_frame_assembly_demo.py          # 主仿真脚本：场景、IK、开环/闭环、录制、轨迹导出
 │   ├── run_open_closed_comparison.py       # 推理/演示入口：同一场景下跑 open_loop 与 perception_rl
+│   ├── run_multi_frame_assembly_demo.py    # 多六边形机械架子顺序拼接入口
 │   ├── train_ppo_residual_policy.py        # PPO residual policy 训练入口，保存最好策略和训练曲线
 │   ├── grasp_rl_env.py                     # rollout-level MuJoCo 抓取环境封装
 │   ├── evaluate_grasp_rl_env.py            # 多次抓取统计评估
@@ -172,6 +174,283 @@ WARNING: 未进入机械臂工作空间，机械臂未到位
 --show-unreachable-viewer
 ```
 
+## 多架子顺序拼接 Demo
+
+老师汇报建议优先展示这个入口。它不是只抓一个机械架子，而是把多个完整六边形机械架子像拼图一样连续装配；每个接口仍沿用原来“两端插针对两端插座”的相对关系。
+
+1. `upper_left_frame`：上左侧六边形架子接口。
+2. `center_frame`：中心六边形架子接口。
+3. `lower_right_frame`：下右侧六边形架子接口。
+
+默认每一步走闭环推理：悬吊/牵引系统先把机器人本体带到当前待抓子架子的供料位置附近，固定相机 + 手眼标定估计标定码位姿，使用 `linear` 或 `ppo` residual policy 修正抓取目标；夹住以后，悬吊/牵引系统带着机械臂和子架子一起平移回母架子或上一架子的对接口附近，接近时再用手腕相机 PBVS 精修正，最后由 IK 执行双臂或自动单臂插接。需要开环基线时，把控制模式切成 `--control-mode open_loop`。
+
+支持两种连续装配拓扑：
+
+- `single_mother`：默认模式。三个子架子都装到唯一母架子 `platform_frame` 的不同正六边体接口；接口 yaw 分别按 `0 deg / +60 deg / -60 deg` 旋转后反求子架子的中心位姿，不再是简单 XY 平移。
+- `chain`：接龙模式。第 1 个子架子接母架子的原始接口，第 2 个子架子接第 1 个子架子，第 3 个子架子接第 2 个子架子；后续每一步都使用上一架子的实际中心和 yaw 来计算目标接口。
+
+待装架子队列采用托盘式放料区：每个架子有独立槽位、挡边和顺序标记；当前被抓架子由可运动的 `carried_frame` 表示。动画里每一步都有四段：供料区抓取、悬吊平移、接口对准、插接释放。装配位统一用 SE(2) 位姿 `(x, y, yaw)` 表示：目标接口边、子架子插接边、可视化目标架、接口标记和 CSV 端点误差全部使用同一套正六边体几何公式。机器人本体的装配站位会沿接口外法线留出 stand-off，避免悬吊本体压到母架或子架中心。
+
+默认悬吊系统按原来的直线平移，路径状态记录为 `direct_unplanned`。如果命令加 `--rrt-connect`，会启用 2D RRT-Connect：障碍物为母架和已经装好的子架子的正六边体 footprint，并带安全距离采样；直线段安全记录为 `straight`，需要绕行记录为 `rrt_connect`。如果命令加 `--shortcut`，会自动启用 RRT-Connect，并在 RRT 后做两层路径后处理：先做贪心直连平滑，再在路径弧长上随机抽两点做 shortcut；如果两点之间的直线无碰撞且路径更短，就用这条直线替换中间折线。每帧还会导出机械臂 link 到可见静态架子的近似包围球 clearance，用来发现“看起来可能穿模”的构型风险。
+
+### 指令速查
+
+以下命令默认使用 `single_mother` 拓扑，也就是三个子架子装到唯一母架子的不同接口。要切到接龙拓扑，在任意命令后追加：
+
+```bash
+--assembly-topology chain
+```
+
+场景位置规则：
+
+- `base`：加 `--base`，使用固定基准来料位置。
+- `random`：不加 `--base`，每次运行随机待抓子架子中心位置。
+
+控制算法规则：
+
+- 开环算法：`--control-mode open_loop`
+- 闭环轻量 residual：`--control-mode perception_rl --policy-type linear`
+- 闭环 PPO residual：`--control-mode perception_rl --policy-type ppo --policy-path assembly_demo/output/policies/ppo_best_policy.npz`
+
+悬吊路径规则：
+
+- 默认 direct：不加路径参数，状态记录为 `direct_unplanned`。
+- RRT-C：加 `--rrt-connect`。
+- RRT-C + shortcut：加 `--shortcut`，会自动启用 RRT-C。
+
+#### Base 场景
+
+开环 + direct：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --base \
+  --control-mode open_loop
+```
+
+开环 + RRT-C：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --base \
+  --control-mode open_loop \
+  --rrt-connect
+```
+
+开环 + RRT-C + shortcut：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --base \
+  --control-mode open_loop \
+  --shortcut
+```
+
+闭环轻量 residual + direct：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --base \
+  --control-mode perception_rl \
+  --policy-type linear
+```
+
+闭环轻量 residual + RRT-C：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --base \
+  --control-mode perception_rl \
+  --policy-type linear \
+  --rrt-connect
+```
+
+闭环轻量 residual + RRT-C + shortcut：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --base \
+  --control-mode perception_rl \
+  --policy-type linear \
+  --shortcut
+```
+
+闭环 PPO residual + direct：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --base \
+  --control-mode perception_rl \
+  --policy-type ppo \
+  --policy-path assembly_demo/output/policies/ppo_best_policy.npz
+  --assembly-topology chain
+```
+
+闭环 PPO residual + RRT-C：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --base \
+  --control-mode perception_rl \
+  --policy-type ppo \
+  --policy-path assembly_demo/output/policies/ppo_best_policy.npz \
+  --rrt-connect
+```
+
+闭环 PPO residual + RRT-C + shortcut：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --base \
+  --control-mode perception_rl \
+  --policy-type ppo \
+  --policy-path assembly_demo/output/policies/ppo_best_policy.npz \
+  --shortcut
+```
+
+#### Random 场景
+
+开环 + direct：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --control-mode open_loop
+```
+
+开环 + RRT-C：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --control-mode open_loop \
+  --rrt-connect
+```
+
+开环 + RRT-C + shortcut：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --control-mode open_loop \
+  --shortcut
+```
+
+闭环轻量 residual + direct：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --control-mode perception_rl \
+  --policy-type linear
+```
+
+闭环轻量 residual + RRT-C：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --control-mode perception_rl \
+  --policy-type linear \
+  --rrt-connect
+```
+
+闭环轻量 residual + RRT-C + shortcut：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --control-mode perception_rl \
+  --policy-type linear \
+  --shortcut
+```
+
+闭环 PPO residual + direct：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --control-mode perception_rl \
+  --policy-type ppo \
+  --policy-path assembly_demo/output/policies/ppo_best_policy.npz
+```
+
+闭环 PPO residual + RRT-C：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --control-mode perception_rl \
+  --policy-type ppo \
+  --policy-path assembly_demo/output/policies/ppo_best_policy.npz \
+  --rrt-connect
+```
+
+闭环 PPO residual + RRT-C + shortcut：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --control-mode perception_rl \
+  --policy-type ppo \
+  --policy-path assembly_demo/output/policies/ppo_best_policy.npz \
+  --shortcut
+```
+
+#### 常用附加参数
+
+viewer 现在只打开一次，动画按 `upper_left_frame -> center_frame -> lower_right_frame` 连续播放。每一段都会先去供料位置抓取当前子架子，再夹着子架子平移到装配接口附近；上一件已经装好的子架子会留在场景中的真实装配位置。
+
+默认连续动画总时长为 `36s`，相比之前 `18s` 把悬吊平移速度降到一半。需要继续变慢可以加大 `--duration`，例如：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --base \
+  --duration 48
+```
+
+只生成报告、不弹 viewer：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --base \
+  --no-viewer
+```
+
+稳定汇报建议录制一个完整连续 MP4：
+
+```bash
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --base \
+  --record-video \
+  --no-viewer
+```
+
+如果想确认一定跑完整流程，优先看终端最后的 `Wrote continuous multi-frame assembly run`，以及输出目录里的 `multi_frame_trajectory.csv` 和 `multi_frame_metrics.csv`。
+
+输出位置：
+
+```text
+assembly_demo/output/multi_frame_assembly/runs/<run_id>/multi_frame_metrics.csv
+assembly_demo/output/multi_frame_assembly/runs/<run_id>/multi_frame_metrics.png
+assembly_demo/output/multi_frame_assembly/runs/<run_id>/multi_frame_report.md
+assembly_demo/output/multi_frame_assembly/runs/<run_id>/run_config.json
+assembly_demo/output/multi_frame_assembly/runs/<run_id>/multi_frame_trajectory.csv
+assembly_demo/output/multi_frame_assembly/runs/<run_id>/multi_frame_summary.json
+assembly_demo/output/multi_frame_assembly/runs/<run_id>/multi_frame_continuous_demo.mp4
+assembly_demo/output/multi_frame_assembly/latest/
+```
+
+`multi_frame_summary.json` 里会记录 `assembly_topology`、每个子架子的 `dock_parent_frame`、`dock_relation`、`target_port_yaw_deg`、`child_yaw_deg`、`rotated_plug_edge_xy_m`、`robot_path_xy_m` 和 `path_planning`，用于区分“同一母架多接口”和“接龙”，也能确认接口姿态与悬吊路径是否真的按规划执行。`path_planning` 里包含 `raw_waypoints / greedy_waypoints / shortcut_attempts / shortcuts_accepted / waypoints / path_length_m`。
+
+`multi_frame_trajectory.csv` 里的 `transport_phase` 会标记 `pickup_at_supply / suspended_transfer / dock_at_interface / installed`，`robot_base_x_m/y_m` 会记录悬吊系统带动机械臂本体移动的轨迹。
+
+`multi_frame_summary.json` 里的 `footprint_clearance` 会给出每对子架子的 `center_distance_m / signed_hex_gap_m / hex_clearance_ok`。这里按正六边形 footprint 做分离轴检查，不再使用矩形 AABB，因此正常贴边不会被误判成重叠。
+
+`multi_frame_trajectory.csv` 里的 `manipulator_static_frame_clearance_m` 是机械臂 link 到可见静态架子的近似包围球 clearance；`multi_frame_metrics.csv` 里汇总为 `min_manipulator_static_frame_clearance_m`。它是风险指标，不是严格 mesh 级连续碰撞证明；如果这个值明显为负，说明对应阶段需要进一步做关节空间避障或重选站位/手臂。
+
+判断是否对准主要看 `final_endpoint_mean_error_m`；判断抓取是否贴住杆件主要看 `contact_mean_grip_error_m`。`installed` 阶段夹爪已经释放/撤离，所以该阶段的夹爪距离变大不代表插接失败。
+
+如果只想单独对某一个机械架子接口做开环/闭环对比，用原来的对比脚本加 `--assembly-step`：
+
+```bash
+python3 assembly_demo/run_open_closed_comparison.py \
+  --base \
+  --assembly-step upper_left_frame \
+  --camera frame_sequence_view
+```
+
 ## Viewer 与录制
 
 默认会弹出 MuJoCo viewer。只生成数据不弹窗：
@@ -208,14 +487,14 @@ python3 assembly_demo/run_open_closed_comparison.py \
 ```bash
 python3 assembly_demo/run_open_closed_comparison.py --base --camera handeye_camera
 python3 assembly_demo/run_open_closed_comparison.py --base --camera arm2_wrist_camera
+python3 assembly_demo/run_open_closed_comparison.py --base --camera frame_sequence_view
 ```
 
 单臂自动选择：
 
 ```bash
-python3 assembly_demo/run_open_closed_comparison.py \
-  --policy-type ppo \
-  --policy-path assembly_demo/output/policies/ppo_best_policy.npz \
+python3 assembly_demo/run_multi_frame_assembly_demo.py \
+  --base \
   --grasp-mode single_auto
 ```
 
@@ -244,6 +523,7 @@ assembly_demo/output/comparison_report/latest/
 | `perception_rl` | 完整 demo 控制模式 | 固定相机手眼估计 + residual policy + 手腕 PBVS + IK 执行 | 算法闭环视频和指标 |
 | `linear` | 闭环 residual policy | 轻量线性残差策略，默认可用，运行快 | 稳定演示用闭环策略 |
 | `ppo` | 闭环 residual policy | 加载训练好的 PPO residual policy 做推理 | 展示训练得到的策略 |
+| `upper_left_frame/center_frame/lower_right_frame` | 多架子装配步骤 | 多个完整六边形架子依次插到目标基架不同接口 | 体现拼图式装配顺序，不只是抓一个零件 |
 | `zero` | rollout-level 动作策略 | `action=[0,0,0]` | 环境评估里的不修正基线 |
 | `vision` | rollout-level 动作策略 | 直接用带噪相机观测偏移作为 action | 视觉直接修正基线 |
 | `oracle` | rollout-level 动作策略 | 用真实偏移作为 action | 仿真上限参考，不能当真实系统方法 |
@@ -316,10 +596,11 @@ reward = success_bonus
 
 1. `hex_frame_assembly_demo.py` 读取背架和四臂机器人模型，自动生成 MuJoCo 场景。
 2. 场景内包含固定 eye-to-hand 相机 `handeye_camera`、腕部相机、标定码 `carried_frame_fiducial` 和 `world_T_handeye_camera`。
-3. 闭环模式从标定码模拟视觉观测，加噪后用手眼矩阵反算待抓物体中心偏移。
-4. `linear` 或 `ppo` residual policy 输出抓取目标 XYZ 修正量。
-5. 接近目标时，腕部相机 PBVS 继续做近距离误差修正。
-6. 每帧通过 IK 执行双臂或自动单臂抓取，并导出轨迹、误差、策略、可达性和视频。
+3. 多架子装配场景额外加入三组目标接口、后续待装六边形架子、半透明目标位姿和 `frame_sequence_view` 相机。
+4. 闭环模式从标定码模拟视觉观测，加噪后用手眼矩阵反算待抓物体中心偏移。
+5. `linear` 或 `ppo` residual policy 输出抓取目标 XYZ 修正量。
+6. 接近目标时，腕部相机 PBVS 继续做近距离误差修正。
+7. 每帧通过 IK 执行双臂或自动单臂抓取，并导出轨迹、误差、策略、可达性和视频。
 
 ## 常见问题
 
