@@ -35,6 +35,19 @@ ROOT = Path(__file__).resolve().parents[1]
 FRAME_XML = ROOT / "backframe_full_project" / "backframe_full_pose.xml"
 ROBOT_XML = Path("/home/lyh/robot_fourarm/urdf/robot_fourarm_control_scene.xml")
 SCENE_XML = ROOT / "assembly_demo" / "hex_frame_assembly_scene.xml"
+STEWART_MODEL_DIR = ROOT / "Stewart_URDF_one_third"
+STEWART_URDF = STEWART_MODEL_DIR / "stewart_platform_fixed_one_third.urdf"
+STEWART_MESH = STEWART_MODEL_DIR / "meshes" / "stewart_platform.stl"
+STEWART_CAD_MIN_Z_M = 1.275
+STEWART_STATION_POS = np.array([1.55, 1.55, 0.0], dtype=float)
+STEWART_DEFAULT_SCALE = 1.0 / 3.0
+STEWART_PICKUP_XY = STEWART_STATION_POS[:2] + np.array([-0.12, -0.10], dtype=float)
+STEWART_PLACE_XY = STEWART_STATION_POS[:2] + np.array([-0.46, -0.40], dtype=float)
+STEWART_FIDUCIAL_LOCAL_UNSCALED = np.array([0.075, 0.045, 1.379], dtype=float)
+STEWART_FIDUCIAL_LOCAL_OFFSET = STEWART_FIDUCIAL_LOCAL_UNSCALED * STEWART_DEFAULT_SCALE
+STEWART_GRASP_LEG_INDEX = 3
+STEWART_GRASP_LEG_FRACTION = 0.52
+IDENTITY_QUAT = np.array([1.0, 0.0, 0.0, 0.0], dtype=float)
 
 FRAME_SCALE = 0.22
 ROBOT_SCALE = 0.96
@@ -622,7 +635,7 @@ def scale_robot_element(elem: ET.Element, scale: float) -> None:
             child.set("range", fmt(parse_vec(child.attrib["range"], 2) * scale))
 
 
-def add_grip_sites(robot_body: ET.Element, robot_scale: float) -> None:
+def add_grip_sites(robot_body: ET.Element, robot_scale: float, enable_contact_pads: bool = False) -> None:
     for arm in PRIMARY_ARMS:
         link = robot_body.find(f".//body[@name='{arm}_link6']")
         if link is None:
@@ -695,8 +708,9 @@ def add_grip_sites(robot_body: ET.Element, robot_scale: float) -> None:
                 pos=fmt([0.020 * robot_scale, 0.004 * robot_scale, 0.015 * robot_scale]),
                 size=fmt([0.010 * robot_scale, 0.030 * robot_scale, 0.020 * robot_scale]),
                 rgba="0.02 0.92 1 1",
-                contype="0",
-                conaffinity="0",
+                contype="1" if enable_contact_pads else "0",
+                conaffinity="1" if enable_contact_pads else "0",
+                friction="1.4 0.15 0.10",
             )
 
 
@@ -718,16 +732,346 @@ def copy_frame_visual(
         visual.append(copied)
 
 
+def stewart_leg_endpoints(index: int, scale: float) -> tuple[np.ndarray, np.ndarray]:
+    """Return endpoints of an existing Stewart strut; this does not add grasp geometry."""
+    base_z = 0.055 * scale
+    top_z = 1.345 * scale
+    base_radius = 0.75 * scale
+    top_radius = 0.48 * scale
+    base_angle = math.radians(index * 60.0)
+    top_angle = base_angle + math.radians(28.0 if index % 2 == 0 else -28.0)
+    base = np.array(
+        [base_radius * math.cos(base_angle), base_radius * math.sin(base_angle), base_z + 0.035 * scale],
+        dtype=float,
+    )
+    top = np.array(
+        [top_radius * math.cos(top_angle), top_radius * math.sin(top_angle), top_z - 0.040 * scale],
+        dtype=float,
+    )
+    return base, top
+
+
+def stewart_existing_strut_grasp_point(scale: float) -> np.ndarray:
+    base, top = stewart_leg_endpoints(STEWART_GRASP_LEG_INDEX, scale)
+    return base + STEWART_GRASP_LEG_FRACTION * (top - base)
+
+
+def add_stewart_proxy_geoms(
+    parent: ET.Element,
+    prefix: str,
+    scale: float,
+    material: str = "stewart_yellow",
+    grasp_contact: bool = False,
+) -> None:
+    base_z = 0.055 * scale
+    top_z = 1.345 * scale
+    base_radius = 0.75 * scale
+    top_radius = 0.48 * scale
+    add(
+        parent,
+        "geom",
+        name=f"{prefix}base_plate",
+        type="cylinder",
+        pos=fmt([0.0, 0.0, base_z]),
+        size=fmt([base_radius, 0.030 * scale]),
+        material=material,
+        contype="1" if grasp_contact else "0",
+        conaffinity="1" if grasp_contact else "0",
+        friction="1.2 0.10 0.08",
+    )
+    add(
+        parent,
+        "geom",
+        name=f"{prefix}top_plate",
+        type="cylinder",
+        pos=fmt([0.0, 0.0, top_z]),
+        size=fmt([top_radius, 0.030 * scale]),
+        material=material,
+        contype="0",
+        conaffinity="0",
+    )
+    for index in range(6):
+        base, top = stewart_leg_endpoints(index, scale)
+        bx, by, bz = base
+        tx, ty, tz = top
+        is_grasp_leg = index == STEWART_GRASP_LEG_INDEX
+        add(
+            parent,
+            "geom",
+            name=f"{prefix}leg_{index + 1}",
+            type="capsule",
+            fromto=fmt([bx, by, bz, tx, ty, tz]),
+            size=fmt([0.026 * scale]),
+            rgba="0.72 0.76 0.78 1",
+            contype="1" if grasp_contact and is_grasp_leg else "0",
+            conaffinity="1" if grasp_contact and is_grasp_leg else "0",
+            friction="1.5 0.12 0.08",
+        )
+        add(
+            parent,
+            "geom",
+            name=f"{prefix}joint_base_{index + 1}",
+            type="sphere",
+            pos=fmt([bx, by, bz]),
+            size=fmt([0.045 * scale]),
+            material=material,
+            contype="0",
+            conaffinity="0",
+        )
+        add(
+            parent,
+            "geom",
+            name=f"{prefix}joint_top_{index + 1}",
+            type="sphere",
+            pos=fmt([tx, ty, tz]),
+            size=fmt([0.040 * scale]),
+            material=material,
+            contype="0",
+            conaffinity="0",
+        )
+
+
+def add_stewart_work_tray(
+    world: ET.Element,
+    position: np.ndarray,
+    scale: float,
+    prefix: str = "stewart",
+    rgba: str = "0.10 0.11 0.11 1",
+    enable_floor_contact: bool = False,
+) -> None:
+    tray = add(world, "body", name=f"{prefix}_work_tray", pos=fmt(position))
+    add(
+        tray,
+        "geom",
+        name=f"{prefix}_tray_floor",
+        type="box",
+        pos=fmt([0.0, 0.0, 0.010]),
+        size=fmt([0.88 * scale, 0.88 * scale, 0.010]),
+        rgba=rgba,
+        contype="1" if enable_floor_contact else "0",
+        conaffinity="1" if enable_floor_contact else "0",
+    )
+    for name, x, y, sx, sy in (
+        ("front", 0.0, -0.88 * scale, 0.88 * scale, 0.018 * scale),
+        ("back", 0.0, 0.88 * scale, 0.88 * scale, 0.018 * scale),
+        ("left", -0.88 * scale, 0.0, 0.018 * scale, 0.88 * scale),
+        ("right", 0.88 * scale, 0.0, 0.018 * scale, 0.88 * scale),
+    ):
+        add(
+            tray,
+            "geom",
+            name=f"{prefix}_tray_{name}_rail",
+            type="box",
+            pos=fmt([x, y, 0.055]),
+            size=fmt([sx, sy, 0.045]),
+            material="tray_rail",
+            contype="0",
+            conaffinity="0",
+        )
+
+
+def add_stewart_station(world: ET.Element, position: np.ndarray, scale: float, use_cad_mesh: bool = False) -> None:
+    """Optional Stewart platform station imported from the SolidWorks STL export."""
+    if use_cad_mesh and not STEWART_MESH.exists():
+        raise FileNotFoundError(
+            f"Stewart mesh not found: {STEWART_MESH}. Export the SolidWorks assembly to STL first."
+        )
+    add_stewart_work_tray(world, position, scale)
+    station = add(world, "body", name="stewart_station", pos=fmt(position))
+    if use_cad_mesh:
+        mesh_z_offset = -STEWART_CAD_MIN_Z_M * scale
+        add(
+            station,
+            "geom",
+            name="stewart_platform_visual",
+            type="mesh",
+            mesh="stewart_platform_mesh",
+            pos=fmt([0.0, 0.0, mesh_z_offset]),
+            material="stewart_yellow",
+            contype="0",
+            conaffinity="0",
+        )
+    else:
+        add_stewart_proxy_geoms(station, "stewart_proxy_", scale)
+    add(
+        station,
+        "geom",
+        name="stewart_simplified_footprint",
+        type="cylinder",
+        pos=fmt([0.0, 0.0, 0.018]),
+        size=fmt([0.78 * scale, 0.018]),
+        rgba="0.97 0.75 0.12 0.22",
+        contype="0",
+        conaffinity="0",
+    )
+    add(
+        station,
+        "geom",
+        name="stewart_top_working_plate",
+        type="cylinder",
+        pos=fmt([0.0, 0.0, 1.345 * scale]),
+        size=fmt([0.48 * scale, 0.014]),
+        rgba="0.98 0.82 0.18 0.58",
+        contype="0",
+        conaffinity="0",
+    )
+    add(
+        station,
+        "site",
+        name="stewart_top_center_site",
+        pos=fmt([0.0, 0.0, 1.375 * scale]),
+        size=fmt([0.030 * scale]),
+        rgba="1.0 0.92 0.20 1",
+    )
+
+
+def add_carried_stewart_platform(
+    carried: ET.Element,
+    scale: float,
+    geom_prefix: str = "carried_stewart_",
+    site_prefix: str = "carried_frame",
+    fiducial_prefix: str = "carried",
+    enable_contact: bool = False,
+) -> None:
+    add_stewart_proxy_geoms(carried, geom_prefix, scale, grasp_contact=enable_contact)
+    top_z = 1.345 * scale
+    strut_grip = stewart_existing_strut_grasp_point(scale)
+    center_grip = np.array([0.0, 0.0, strut_grip[2]], dtype=float)
+    for side in ("upper", "lower"):
+        add(
+            carried,
+            "site",
+            name=f"{site_prefix}_grasp_{side}",
+            pos=fmt(strut_grip),
+            size="0.001",
+            rgba="0 0 0 0",
+        )
+    add(
+        carried,
+        "site",
+        name=f"{site_prefix}_grasp_center",
+        pos=fmt(center_grip),
+        size="0.001",
+        rgba="0 0 0 0",
+    )
+    fiducial_pos = STEWART_FIDUCIAL_LOCAL_UNSCALED * scale
+    fiducial = add(carried, "body", name=f"{fiducial_prefix}_fiducial", pos=fmt(fiducial_pos))
+    add(fiducial, "geom", name=f"{fiducial_prefix}_fiducial_plate", type="box", pos="0 0 0", size=fmt([0.060 * scale, 0.060 * scale, 0.004 * scale]), material="fiducial_white", contype="0", conaffinity="0")
+    for mark_name, pos, size in (
+        ("corner_a", [-0.032 * scale, -0.032 * scale, 0.006 * scale], [0.012 * scale, 0.012 * scale, 0.003 * scale]),
+        ("corner_b", [0.032 * scale, -0.032 * scale, 0.006 * scale], [0.012 * scale, 0.012 * scale, 0.003 * scale]),
+        ("corner_c", [-0.032 * scale, 0.032 * scale, 0.006 * scale], [0.012 * scale, 0.012 * scale, 0.003 * scale]),
+        ("center", [0.008 * scale, 0.008 * scale, 0.007 * scale], [0.018 * scale, 0.018 * scale, 0.003 * scale]),
+    ):
+        add(fiducial, "geom", name=f"{fiducial_prefix}_fiducial_{mark_name}", type="box", pos=fmt(pos), size=fmt(size), material="fiducial_black", contype="0", conaffinity="0")
+    add(fiducial, "site", name=f"{site_prefix}_fiducial_site", pos=fmt([0.0, 0.0, 0.010 * scale]), size=fmt([0.012 * scale]), rgba="1 1 1 1")
+
+
+def add_frame_top_fiducial(target_frame: ET.Element, prefix: str, half_x: float, half_depth: float, half_y: float) -> None:
+    """Place a top-facing marker outside the central platform footprint."""
+    marker = add(
+        target_frame,
+        "body",
+        name=f"{prefix}_frame_target_fiducial",
+        pos=fmt([0.22 * half_x, half_depth + 0.010, 0.34 * half_y]),
+    )
+    add(
+        marker,
+        "geom",
+        name=f"{prefix}_frame_target_fiducial_plate",
+        type="box",
+        size="0.034 0.003 0.034",
+        material="fiducial_white",
+        contype="0",
+        conaffinity="0",
+    )
+    for name, x, z, sx, sz in (
+        ("corner_a", -0.020, -0.020, 0.008, 0.008),
+        ("corner_b", 0.020, -0.020, 0.008, 0.008),
+        ("corner_c", -0.020, 0.020, 0.008, 0.008),
+        ("center", 0.006, 0.006, 0.012, 0.012),
+    ):
+        add(
+            marker,
+            "geom",
+            name=f"{prefix}_frame_target_fiducial_{name}",
+            type="box",
+            pos=fmt([x, 0.004, z]),
+            size=fmt([sx, 0.002, sz]),
+            material="fiducial_black",
+            contype="0",
+            conaffinity="0",
+        )
+    add(marker, "site", name=f"{prefix}_frame_target_fiducial_site", pos="0 0.008 0", size="0.008", rgba="1 1 1 1")
+
+
+def add_combo_stewart_fixture(world: ET.Element, scale: float, count: int = 3) -> None:
+    """Add one reusable supply object and fixed reveal targets for frame/Stewart sequences."""
+    pickup_position = np.array([STEWART_PICKUP_XY[0], STEWART_PICKUP_XY[1], 0.0], dtype=float)
+    add_stewart_work_tray(
+        world,
+        pickup_position,
+        scale,
+        prefix="combo_stewart_supply",
+        rgba="0.07 0.12 0.14 1",
+        enable_floor_contact=True,
+    )
+    carried = add(
+        world,
+        "body",
+        name="combo_carried_stewart",
+        pos="0 0 0",
+        quat="1 0 0 0",
+    )
+    add(carried, "joint", name="combo_stewart_x", type="slide", axis="1 0 0", damping="5")
+    add(carried, "joint", name="combo_stewart_y", type="slide", axis="0 1 0", damping="5")
+    add(carried, "joint", name="combo_stewart_z", type="slide", axis="0 0 1", damping="5")
+    add(carried, "joint", name="combo_stewart_yaw", type="hinge", axis="0 0 1", damping="3")
+    add(carried, "inertial", pos=fmt([0.0, 0.0, 0.48 * scale]), mass="4.5", diaginertia="0.12 0.12 0.12")
+    add_carried_stewart_platform(
+        carried,
+        scale,
+        geom_prefix="combo_carried_stewart_",
+        site_prefix="combo_stewart",
+        fiducial_prefix="combo_stewart",
+        enable_contact=True,
+    )
+    for index in range(1, count + 1):
+        target = add(world, "body", name=f"installed_stewart_{index}", pos="0 0 -3", quat="1 0 0 0")
+        add_stewart_proxy_geoms(target, f"installed_stewart_{index}_", scale)
+        marker = add(
+            target,
+            "body",
+            name=f"installed_stewart_{index}_fiducial",
+            pos=fmt(STEWART_FIDUCIAL_LOCAL_UNSCALED * scale),
+        )
+        add(
+            marker,
+            "geom",
+            name=f"installed_stewart_{index}_fiducial_plate",
+            type="box",
+            size=fmt([0.060 * scale, 0.060 * scale, 0.004 * scale]),
+            material="fiducial_white",
+            contype="0",
+            conaffinity="0",
+        )
+        add(target, "site", name=f"installed_stewart_{index}_center_site", pos="0 0 0", size="0.010", rgba="0.1 1 0.55 0")
+
+
 def add_frame_sequence_fixture(
     world: ET.Element,
     frame_visual: ET.Element,
     frame_center: np.ndarray,
     frame_scale: float,
+    half_x: float,
+    half_depth: float,
+    half_y: float,
     platform_edge_xy: np.ndarray,
     final_xy: np.ndarray,
     platform_z: float,
     platform_top: float,
     active_step: FrameAssemblyStep,
+    include_stewart_combo: bool = False,
 ) -> None:
     """Visual multi-frame assembly fixture: target poses plus queued frames."""
     station_z = platform_top + 0.034
@@ -735,7 +1079,6 @@ def add_frame_sequence_fixture(
         if step.key == "frame_dock":
             continue
         shifted_edge = platform_edge_xy + step.final_offset_xy
-        center = shifted_edge.mean(axis=0)
         alpha = 0.56 if step.order < active_step.order else (0.30 if step.order == active_step.order else 0.16)
         target_frame = add(
             world,
@@ -745,6 +1088,20 @@ def add_frame_sequence_fixture(
             quat=RX90,
         )
         copy_frame_visual(target_frame, frame_visual, f"{step.key}_target_", frame_center, frame_scale, step.rgba.replace(" 1", f" {alpha:.2f}"))
+        if include_stewart_combo:
+            add_frame_top_fiducial(target_frame, f"{step.key}_target", half_x, half_depth, half_y)
+            add(
+                target_frame,
+                "geom",
+                name=f"{step.key}_target_stewart_support",
+                type="box",
+                pos=fmt([0.0, half_depth + 0.004, 0.0]),
+                size="0.270 0.004 0.270",
+                rgba="0 0 0 0",
+                contype="1",
+                conaffinity="1",
+                friction="1.2 0.08 0.06",
+            )
         add(
             world,
             "geom",
@@ -764,18 +1121,6 @@ def add_frame_sequence_fixture(
                 type="cylinder",
                 pos=fmt([socket_xy[0], socket_xy[1], station_z + 0.010]),
                 size="0.026 0.014",
-                rgba=step.rgba,
-                contype="0",
-                conaffinity="0",
-            )
-        for bead in range(step.order):
-            add(
-                world,
-                "geom",
-                name=f"{step.key}_order_bead_{bead + 1}",
-                type="sphere",
-                pos=fmt([center[0] + 0.018 * (bead - 1), center[1] - 0.060, station_z + 0.030]),
-                size="0.010",
                 rgba=step.rgba,
                 contype="0",
                 conaffinity="0",
@@ -851,18 +1196,6 @@ def add_frame_sequence_fixture(
             contype="0",
             conaffinity="0",
         )
-        for bead in range(step.order):
-            add(
-                world,
-                "geom",
-                name=f"supply_slot_{step.key}_order_{bead + 1}",
-                type="sphere",
-                pos=fmt([slot_center[0] - 0.440 + 0.040 * bead, slot_center[1] - 0.305, platform_top + 0.092]),
-                size="0.014",
-                material="tray_label",
-                contype="0",
-                conaffinity="0",
-            )
         if step.order <= active_step.order:
             continue
         center = slot_center
@@ -915,6 +1248,23 @@ def nominal_pickup_pose(final_xy: np.ndarray, platform_z: float) -> np.ndarray:
     return final + np.array([approach_xy[0] * 0.135, approach_xy[1] * 0.135, 0.218])
 
 
+def stewart_pickup_pose(pickup_offset_xyz: np.ndarray | None = None) -> np.ndarray:
+    pose = np.array([STEWART_PICKUP_XY[0], STEWART_PICKUP_XY[1], 0.030], dtype=float)
+    if pickup_offset_xyz is not None:
+        pose += pickup_offset_xyz
+    return pose
+
+
+def stewart_place_pose() -> np.ndarray:
+    return np.array([STEWART_PLACE_XY[0], STEWART_PLACE_XY[1], 0.105], dtype=float)
+
+
+def nominal_pickup_pose_for_part(final_xy: np.ndarray, platform_z: float, part_kind: str) -> np.ndarray:
+    if part_kind == "stewart":
+        return stewart_pickup_pose()
+    return nominal_pickup_pose(final_xy, platform_z)
+
+
 def pickup_bias_scale(u: float) -> float:
     """How much of the pickup-side XY offset is still present in the load path."""
     u = min(1.0, max(0.0, u))
@@ -943,6 +1293,10 @@ def build_scene_xml(
     frame_scale: float = FRAME_SCALE,
     part_kind: str = "frame",
     assembly_step: str = "frame_dock",
+    include_stewart: bool = False,
+    stewart_scale: float = STEWART_DEFAULT_SCALE,
+    stewart_use_cad_mesh: bool = False,
+    show_sequence_fixture: bool = True,
 ) -> Path:
     frame_tree = ET.parse(FRAME_XML)
     frame_root = frame_tree.getroot()
@@ -965,6 +1319,7 @@ def build_scene_xml(
     platform_z = half_depth + 0.035
     platform_top = platform_z + half_depth
     robot_z = platform_top + 0.072 * ROBOT_SCALE
+    is_stewart_grasp = part_kind == "stewart"
 
     root = ET.Element("mujoco", {"model": "hex_frame_assembly_demo"})
     add(root, "compiler", angle="radian", coordinate="local", autolimits="true")
@@ -994,6 +1349,15 @@ def build_scene_xml(
     add(asset, "material", name="tray_slot", rgba="0.16 0.18 0.19 1")
     add(asset, "material", name="tray_rail", rgba="0.30 0.33 0.34 1")
     add(asset, "material", name="tray_label", rgba="0.95 0.88 0.42 1")
+    add(asset, "material", name="stewart_yellow", rgba="0.96 0.72 0.12 1")
+    if include_stewart and stewart_use_cad_mesh:
+        add(
+            asset,
+            "mesh",
+            name="stewart_platform_mesh",
+            file=str(STEWART_MESH.resolve()),
+            scale=fmt([0.001 * stewart_scale, 0.001 * stewart_scale, 0.001 * stewart_scale]),
+        )
 
     frame_mesh_dir = FRAME_XML.parent / frame_root.find("compiler").attrib.get("meshdir", "")
     for mesh in frame_root.find("asset").findall("mesh"):
@@ -1051,6 +1415,22 @@ def build_scene_xml(
     add(
         world,
         "camera",
+        name="stewart_station_view",
+        pos=fmt([2.55, 0.30, 1.35]),
+        xyaxes=camera_xyaxes([2.55, 0.30, 1.35], [STEWART_STATION_POS[0], STEWART_STATION_POS[1], 0.40]),
+        fovy="48",
+    )
+    add(
+        world,
+        "camera",
+        name="stewart_single_arm_view",
+        pos=fmt([2.25, -1.25, 1.60]),
+        xyaxes=camera_xyaxes([2.25, -1.25, 1.60], [0.78, 0.72, 0.42]),
+        fovy="55",
+    )
+    add(
+        world,
+        "camera",
         name="handeye_camera",
         pos=fmt(HAND_EYE_CAMERA_POS),
         xyaxes=camera_xyaxes(HAND_EYE_CAMERA_POS, HAND_EYE_CAMERA_TARGET),
@@ -1094,17 +1474,62 @@ def build_scene_xml(
         add(world, "geom", name=f"{side}_socket_axis_marker", type="capsule", fromto=fmt([sx, sy, socket_z + 0.010, sx, sy, socket_z + 0.130]), size="0.010", material="socket_blue", contype="0", conaffinity="0")
         add(world, "geom", name=f"{side}_install_target_marker", type="sphere", pos=fmt([sx, sy, socket_z + 0.060]), size="0.028", material="socket_blue", contype="0", conaffinity="0")
         add(world, "site", name=f"{side}_socket_site", pos=fmt([sx, sy, socket_z + 0.060]), size="0.014", rgba="0.1 0.8 1 1")
-    add_frame_sequence_fixture(world, frame_visual, frame_center, frame_scale, platform_edge_xy, final_xy, platform_z, platform_top, active_step)
+    if show_sequence_fixture:
+        add_frame_sequence_fixture(
+            world,
+            frame_visual,
+            frame_center,
+            frame_scale,
+            half_x,
+            half_depth,
+            half_y,
+            platform_edge_xy,
+            final_xy,
+            platform_z,
+            platform_top,
+            active_step,
+            include_stewart_combo=include_stewart and not is_stewart_grasp,
+        )
+    if include_stewart and not is_stewart_grasp:
+        add_combo_stewart_fixture(world, stewart_scale)
+    elif is_stewart_grasp:
+        add_stewart_work_tray(
+            world,
+            np.array([STEWART_PICKUP_XY[0], STEWART_PICKUP_XY[1], 0.0], dtype=float),
+            stewart_scale,
+            prefix="stewart_pickup",
+            rgba="0.09 0.10 0.10 1",
+        )
+        add_stewart_work_tray(
+            world,
+            np.array([STEWART_PLACE_XY[0], STEWART_PLACE_XY[1], 0.0], dtype=float),
+            stewart_scale,
+            prefix="stewart_place",
+            rgba="0.06 0.16 0.14 1",
+        )
+        add(
+            world,
+            "site",
+            name="stewart_place_target_site",
+            pos=fmt([STEWART_PLACE_XY[0], STEWART_PLACE_XY[1], 0.160]),
+            size="0.030",
+            rgba="0.1 1.0 0.55 1",
+        )
 
-    robot_xy = action_xy * ROBOT_EDGE_ALPHA + active_step.robot_offset_xy
+    robot_xy = (
+        np.array([STEWART_PICKUP_XY[0] - 0.34, STEWART_PICKUP_XY[1] - 0.36], dtype=float)
+        if is_stewart_grasp
+        else action_xy * ROBOT_EDGE_ALPHA + active_step.robot_offset_xy
+    )
     robot_x = float(robot_xy[0])
     robot_y = float(robot_xy[1])
+    robot_yaw_deg = 25.0 if is_stewart_grasp else active_step.robot_yaw_deg
     robot_body = add(
         world,
         "body",
         name="robot_on_platform",
         pos=fmt([robot_x, robot_y, robot_z]),
-        quat=z_yaw_quat(active_step.robot_yaw_deg),
+        quat=z_yaw_quat(robot_yaw_deg),
     )
     for child in robot_root.find("worldbody"):
         if child.tag == "geom" and child.attrib.get("name") == "floor":
@@ -1115,7 +1540,7 @@ def build_scene_xml(
         scale_robot_element(copied, ROBOT_SCALE)
         set_all_robot_geoms_visual_only(copied)
         robot_body.append(copied)
-    add_grip_sites(robot_body, ROBOT_SCALE)
+    add_grip_sites(robot_body, ROBOT_SCALE, enable_contact_pads=include_stewart)
     add(
         robot_body,
         "geom",
@@ -1128,97 +1553,104 @@ def build_scene_xml(
         conaffinity="0",
     )
 
-    carried_start = np.array([0.0, half_y + 0.62, platform_z + 0.58])
-    carried = add(world, "body", name="carried_frame", pos=fmt(carried_start), quat=RX90)
+    carried_start = (
+        np.array([STEWART_PICKUP_XY[0], STEWART_PICKUP_XY[1], 0.030], dtype=float)
+        if is_stewart_grasp
+        else np.array([0.0, half_y + 0.62, platform_z + 0.58], dtype=float)
+    )
+    carried = add(world, "body", name="carried_frame", pos=fmt(carried_start), quat="1 0 0 0" if is_stewart_grasp else RX90)
     add(carried, "freejoint", name="carried_frame_free")
-    add(carried, "inertial", pos="0 0 0", mass="3.0", diaginertia="0.08 0.08 0.08")
-    copy_frame_visual(carried, frame_visual, "carried_", frame_center, frame_scale, active_step.rgba)
-    grip_points = frame_grip_points(half_x, half_depth, half_y)
-    for side in ("upper", "lower"):
-        grip = grip_points[f"{side}_grip"]
-        add(
-            carried,
-            "geom",
-            name=f"original_frame_{side}_grip_marker",
-            type="sphere",
-            pos=fmt(grip),
-            size="0.022",
-            material="grip_marker_green",
-            contype="0",
-            conaffinity="0",
-        )
+    add(carried, "inertial", pos="0 0 0", mass="4.5" if is_stewart_grasp else "3.0", diaginertia="0.12 0.12 0.12" if is_stewart_grasp else "0.08 0.08 0.08")
+    if is_stewart_grasp:
+        add_carried_stewart_platform(carried, stewart_scale)
+    else:
+        copy_frame_visual(carried, frame_visual, "carried_", frame_center, frame_scale, active_step.rgba)
+        grip_points = frame_grip_points(half_x, half_depth, half_y)
+        for side in ("upper", "lower"):
+            grip = grip_points[f"{side}_grip"]
+            add(
+                carried,
+                "geom",
+                name=f"original_frame_{side}_grip_marker",
+                type="sphere",
+                pos=fmt(grip),
+                size="0.022",
+                material="grip_marker_green",
+                contype="0",
+                conaffinity="0",
+            )
+            add(
+                carried,
+                "site",
+                name=f"carried_frame_grasp_{side}",
+                pos=fmt(grip),
+                size="0.016",
+                rgba="0.1 1 0.35 1",
+            )
+        fiducial = add(carried, "body", name="carried_frame_fiducial", pos=fmt(FIDUCIAL_LOCAL_OFFSET))
+        add(fiducial, "geom", name="carried_fiducial_plate", type="box", pos="0 0 0", size="0.045 0.045 0.003", material="fiducial_white", contype="0", conaffinity="0")
+        for mark_name, pos, size in (
+            ("corner_a", "-0.024 -0.024 0.004", "0.010 0.010 0.002"),
+            ("corner_b", "0.024 -0.024 0.004", "0.010 0.010 0.002"),
+            ("corner_c", "-0.024 0.024 0.004", "0.010 0.010 0.002"),
+            ("center", "0.006 0.006 0.005", "0.014 0.014 0.002"),
+        ):
+            add(fiducial, "geom", name=f"carried_fiducial_{mark_name}", type="box", pos=pos, size=size, material="fiducial_black", contype="0", conaffinity="0")
+        add(fiducial, "site", name="carried_frame_fiducial_site", pos="0 0 0.008", size="0.008", rgba="1 1 1 1")
         add(
             carried,
             "site",
-            name=f"carried_frame_grasp_{side}",
-            pos=fmt(grip),
-            size="0.016",
-            rgba="0.1 1 0.35 1",
+            name="carried_frame_grasp_center",
+            pos=fmt(grip_points["rod_center"]),
+            size="0.001",
+            rgba="0 0 0 0",
         )
-    fiducial = add(carried, "body", name="carried_frame_fiducial", pos=fmt(FIDUCIAL_LOCAL_OFFSET))
-    add(fiducial, "geom", name="carried_fiducial_plate", type="box", pos="0 0 0", size="0.045 0.045 0.003", material="fiducial_white", contype="0", conaffinity="0")
-    for mark_name, pos, size in (
-        ("corner_a", "-0.024 -0.024 0.004", "0.010 0.010 0.002"),
-        ("corner_b", "0.024 -0.024 0.004", "0.010 0.010 0.002"),
-        ("corner_c", "-0.024 0.024 0.004", "0.010 0.010 0.002"),
-        ("center", "0.006 0.006 0.005", "0.014 0.014 0.002"),
-    ):
-        add(fiducial, "geom", name=f"carried_fiducial_{mark_name}", type="box", pos=pos, size=size, material="fiducial_black", contype="0", conaffinity="0")
-    add(fiducial, "site", name="carried_frame_fiducial_site", pos="0 0 0.008", size="0.008", rgba="1 1 1 1")
-    add(
-        carried,
-        "site",
-        name="carried_frame_grasp_center",
-        pos=fmt(grip_points["rod_center"]),
-        size="0.001",
-        rgba="0 0 0 0",
-    )
-    for side, plug_xz in zip(("edge_a", "edge_b"), plug_edge_xz):
-        px, pz = plug_xz
-        add(
-            carried,
-            "geom",
-            name=f"plug_{side}_pin",
-            type="box",
-            pos=fmt([px, 0.0, pz]),
-            size="0.022 0.085 0.022",
-            material="install_yellow",
-            contype="0",
-            conaffinity="0",
-        )
-        add(
-            carried,
-            "geom",
-            name=f"plug_{side}_visible_install_rod",
-            type="capsule",
-            fromto=fmt([px, -half_depth - 0.095, pz, px, half_depth + 0.085, pz]),
-            size="0.014",
-            material="install_yellow",
-            contype="0",
-            conaffinity="0",
-        )
-        add(
-            carried,
-            "geom",
-            name=f"plug_{side}_install_point_marker",
-            type="sphere",
-            pos=fmt([px, -half_depth - 0.100, pz]),
-            size="0.026",
-            material="install_yellow",
-            contype="0",
-            conaffinity="0",
-        )
-        add(
-            carried,
-            "geom",
-            name=f"plug_{side}_top_cap_marker",
-            type="sphere",
-            pos=fmt([px, half_depth + 0.115, pz]),
-            size="0.030",
-            material="install_yellow",
-            contype="0",
-            conaffinity="0",
-        )
+        for side, plug_xz in zip(("edge_a", "edge_b"), plug_edge_xz):
+            px, pz = plug_xz
+            add(
+                carried,
+                "geom",
+                name=f"plug_{side}_pin",
+                type="box",
+                pos=fmt([px, 0.0, pz]),
+                size="0.022 0.085 0.022",
+                material="install_yellow",
+                contype="0",
+                conaffinity="0",
+            )
+            add(
+                carried,
+                "geom",
+                name=f"plug_{side}_visible_install_rod",
+                type="capsule",
+                fromto=fmt([px, -half_depth - 0.095, pz, px, half_depth + 0.085, pz]),
+                size="0.014",
+                material="install_yellow",
+                contype="0",
+                conaffinity="0",
+            )
+            add(
+                carried,
+                "geom",
+                name=f"plug_{side}_install_point_marker",
+                type="sphere",
+                pos=fmt([px, -half_depth - 0.100, pz]),
+                size="0.026",
+                material="install_yellow",
+                contype="0",
+                conaffinity="0",
+            )
+            add(
+                carried,
+                "geom",
+                name=f"plug_{side}_top_cap_marker",
+                type="sphere",
+                pos=fmt([px, half_depth + 0.115, pz]),
+                size="0.030",
+                material="install_yellow",
+                contype="0",
+                conaffinity="0",
+            )
 
     actuator = add(root, "actuator")
     source_actuator = robot_root.find("actuator")
@@ -1229,7 +1661,36 @@ def build_scene_xml(
             copied = copy.deepcopy(child)
             if copied.attrib.get("joint", "").startswith("clip") and "ctrlrange" in copied.attrib:
                 copied.set("ctrlrange", fmt(parse_vec(copied.attrib["ctrlrange"], 2) * ROBOT_SCALE))
+                if include_stewart:
+                    copied.set("kp", "420")
+            elif include_stewart and copied.attrib.get("joint", "").startswith(("arm2_", "arm4_")):
+                copied.set("kp", "650")
             actuator.append(copied)
+    if include_stewart and not is_stewart_grasp:
+        add(
+            actuator,
+            "position",
+            name="combo_stewart_yaw_hold",
+            joint="combo_stewart_yaw",
+            kp="180",
+            forcelimited="true",
+            forcerange="-55 55",
+        )
+
+    if include_stewart and not is_stewart_grasp:
+        equality = add(root, "equality")
+        for arm in PRIMARY_ARMS:
+            add(
+                equality,
+                "connect",
+                name=f"combo_stewart_grasp_{arm}_center",
+                body1=f"{arm}_link6",
+                body2="combo_carried_stewart",
+                anchor="0 0 0",
+                active="false",
+                solref="0.004 1",
+                solimp="0.95 0.99 0.001",
+            )
 
     # Metadata sites make it easy for the Python animation to recover geometry.
     custom = add(root, "custom")
@@ -1238,7 +1699,8 @@ def build_scene_xml(
     add(custom, "numeric", name="dock_edges_xz", data=fmt([*platform_edge_xz.flatten(), *plug_edge_xz.flatten()]), size="8")
     add(custom, "numeric", name="dock_final_xy", data=fmt(final_xy), size="2")
     add(custom, "numeric", name="assembly_step_final_offset_xy", data=fmt(active_step.final_offset_xy), size="2")
-    add(custom, "numeric", name="robot_base_xy_yaw_for_step", data=fmt([robot_x, robot_y, active_step.robot_yaw_deg]), size="3")
+    add(custom, "numeric", name="robot_base_xy_yaw_for_step", data=fmt([robot_x, robot_y, robot_yaw_deg]), size="3")
+    add(custom, "numeric", name="stewart_station_xyz_scale", data=fmt([*STEWART_STATION_POS, stewart_scale if include_stewart else 0.0]), size="4")
     calibration = make_calibration_bundle()
     add(custom, "numeric", name="world_T_handeye_camera", data=fmt(calibration.world_t_camera.flatten()), size="16")
     add(custom, "numeric", name="fiducial_local_offset", data=fmt(FIDUCIAL_LOCAL_OFFSET), size="3")
@@ -1303,6 +1765,47 @@ def trajectory(
     return final
 
 
+def stewart_trajectory(
+    t: float,
+    duration: float,
+    operation: str,
+    pickup_offset_xyz: np.ndarray | None = None,
+) -> np.ndarray:
+    pickup = stewart_pickup_pose(pickup_offset_xyz)
+    lift = pickup + np.array([0.0, 0.0, 0.245], dtype=float)
+    carry = stewart_place_pose() + np.array([0.0, 0.0, 0.245], dtype=float)
+    place = stewart_place_pose()
+    hover = place + np.array([0.0, 0.0, 0.135], dtype=float)
+    u = min(1.0, max(0.0, t / duration))
+    if u < GRASP_CLOSE_END:
+        return pickup
+    if u < 0.50:
+        return lerp(pickup, lift, smoothstep((u - GRASP_CLOSE_END) / (0.50 - GRASP_CLOSE_END)))
+    if u < 0.72:
+        return lerp(lift, carry, smoothstep((u - 0.50) / 0.22))
+    if operation == "approach":
+        return carry
+    if u < INSTALL_END:
+        return lerp(carry, hover, smoothstep((u - 0.72) / (INSTALL_END - 0.72)))
+    if u < RELEASE_END:
+        return lerp(hover, place, smoothstep((u - INSTALL_END) / (RELEASE_END - INSTALL_END)))
+    return place
+
+
+def object_trajectory(
+    t: float,
+    duration: float,
+    final_xy: np.ndarray,
+    platform_z: float,
+    operation: str,
+    pickup_offset_xyz: np.ndarray | None,
+    part_kind: str,
+) -> np.ndarray:
+    if part_kind == "stewart":
+        return stewart_trajectory(t, duration, operation, pickup_offset_xyz)
+    return trajectory(t, duration, final_xy, platform_z, operation, pickup_offset_xyz)
+
+
 def phase_name(u: float, operation: str) -> str:
     """Human-readable state name used by the viewer, CSV, and JSON summary."""
     if u < GRASP_APPROACH_END:
@@ -1343,12 +1846,21 @@ def set_joint(model: mujoco.MjModel, data: mujoco.MjData, joint_name: str, value
     data.qpos[qadr] = value
 
 
-def set_free_pose(model: mujoco.MjModel, data: mujoco.MjData, joint_name: str, pos: np.ndarray) -> None:
+def set_free_pose_quat(model: mujoco.MjModel, data: mujoco.MjData, joint_name: str, pos: np.ndarray, quat: np.ndarray) -> None:
     qadr = joint_qpos_addr(model, joint_name)
     data.qpos[qadr : qadr + 3] = pos
-    data.qpos[qadr + 3 : qadr + 7] = np.array([0.70710678, 0.70710678, 0.0, 0.0])
+    data.qpos[qadr + 3 : qadr + 7] = quat
     vadr = int(model.jnt_dofadr[name_id(model, mujoco.mjtObj.mjOBJ_JOINT, joint_name)])
     data.qvel[vadr : vadr + 6] = 0.0
+
+
+def set_free_pose(model: mujoco.MjModel, data: mujoco.MjData, joint_name: str, pos: np.ndarray) -> None:
+    set_free_pose_quat(model, data, joint_name, pos, np.array([0.70710678, 0.70710678, 0.0, 0.0]))
+
+
+def set_object_pose(model: mujoco.MjModel, data: mujoco.MjData, joint_name: str, pos: np.ndarray, part_kind: str) -> None:
+    quat = IDENTITY_QUAT if part_kind == "stewart" else np.array([0.70710678, 0.70710678, 0.0, 0.0])
+    set_free_pose_quat(model, data, joint_name, pos, quat)
 
 
 def clamp_joint_to_range(model: mujoco.MjModel, data: mujoco.MjData, joint_name: str) -> None:
@@ -1812,7 +2324,16 @@ def configure_viewer(viewer, model: mujoco.MjModel, args: argparse.Namespace, fo
 
 def run_demo(args: argparse.Namespace) -> None:
     active_step = frame_assembly_step(args.assembly_step)
-    scene_path = build_scene_xml(args.scene, args.frame_scale, args.part_kind, args.assembly_step)
+    scene_path = build_scene_xml(
+        args.scene,
+        args.frame_scale,
+        args.part_kind,
+        args.assembly_step,
+        include_stewart=args.include_stewart,
+        stewart_scale=args.stewart_scale,
+        stewart_use_cad_mesh=args.stewart_use_cad_mesh,
+        show_sequence_fixture=args.show_sequence_fixture and args.part_kind != "stewart",
+    )
     if mujoco is None:
         raise RuntimeError(
             "The scene XML was generated, but the Python package 'mujoco' is not installed; "
@@ -1830,6 +2351,8 @@ def run_demo(args: argparse.Namespace) -> None:
     final_id = name_id(model, mujoco.mjtObj.mjOBJ_NUMERIC, "dock_final_xy")
     final_xy = model.numeric_data[model.numeric_adr[final_id] : model.numeric_adr[final_id] + 2].copy()
     final_xy += active_step.final_offset_xy
+    if args.part_kind == "stewart":
+        final_xy = STEWART_PLACE_XY.copy()
     platform_edge_xy = frame_local_xz_to_world_xy(platform_edge_xz) + active_step.final_offset_xy
     plug_edge_xy = frame_local_xz_to_world_xy(plug_edge_xz)
     rng = np.random.default_rng(args.vision_seed)
@@ -1842,7 +2365,7 @@ def run_demo(args: argparse.Namespace) -> None:
         manual_correction_xyz = np.array(manual_values, dtype=float)
     if args.control_mode == "perception_rl":
         perception = estimate_pickup_bias_from_fiducial(
-            nominal_pickup_pose(final_xy, platform_z),
+            nominal_pickup_pose_for_part(final_xy, platform_z, args.part_kind),
             true_pickup_offset_xyz,
             make_calibration_bundle(),
             rng,
@@ -1881,8 +2404,8 @@ def run_demo(args: argparse.Namespace) -> None:
             seed_robot_pose(model, data)
         t = duration * frame / (frames - 1)
         u = t / duration
-        carried_pos = trajectory(t, duration, final_xy, platform_z, args.operation, true_pickup_offset_xyz)
-        set_free_pose(model, data, "carried_frame_free", carried_pos)
+        carried_pos = object_trajectory(t, duration, final_xy, platform_z, args.operation, true_pickup_offset_xyz, args.part_kind)
+        set_object_pose(model, data, "carried_frame_free", carried_pos, args.part_kind)
         mujoco.mj_forward(model, data)
         active_estimated_offset_xyz = active_estimated_offset(u)
         perception_delta = (active_estimated_offset_xyz - true_pickup_offset_xyz) * pickup_bias_scale(u)
@@ -1892,7 +2415,8 @@ def run_demo(args: argparse.Namespace) -> None:
         frame_center_target = data.site_xpos[grasp_center_site].copy() + perceived_target_shift
         if args.grasp_mode == "single_auto":
             if selected_single_arm is None:
-                selected_single_arm = choose_single_arm(model, data, lower_target, upper_target, active_step.final_offset_xy)
+                arm_bias = STEWART_PICKUP_XY if args.part_kind == "stewart" else active_step.final_offset_xy
+                selected_single_arm = choose_single_arm(model, data, lower_target, upper_target, arm_bias)
             active_target = upper_target if selected_single_arm == "arm2" else lower_target
             apply_single_arm_pose(model, data, selected_single_arm, active_target, frame_center_target, t, duration, args.operation)
         else:
@@ -1903,8 +2427,8 @@ def run_demo(args: argparse.Namespace) -> None:
 
     def targets_for_time(t: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         u = t / duration
-        carried_pos = trajectory(t, duration, final_xy, platform_z, args.operation, true_pickup_offset_xyz)
-        set_free_pose(model, data, "carried_frame_free", carried_pos)
+        carried_pos = object_trajectory(t, duration, final_xy, platform_z, args.operation, true_pickup_offset_xyz, args.part_kind)
+        set_object_pose(model, data, "carried_frame_free", carried_pos, args.part_kind)
         mujoco.mj_forward(model, data)
         active_estimated_offset_xyz = active_estimated_offset(u)
         perception_delta = (active_estimated_offset_xyz - true_pickup_offset_xyz) * pickup_bias_scale(u)
@@ -1922,7 +2446,8 @@ def run_demo(args: argparse.Namespace) -> None:
         try:
             seed_robot_pose(model, data)
             lower_target, upper_target, _frame_center_target = targets_for_time(duration * (GRASP_TOUCH_END + 0.015))
-            selected_single_arm = choose_single_arm(model, data, lower_target, upper_target, active_step.final_offset_xy)
+            arm_bias = STEWART_PICKUP_XY if args.part_kind == "stewart" else active_step.final_offset_xy
+            selected_single_arm = choose_single_arm(model, data, lower_target, upper_target, arm_bias)
         finally:
             data.qpos[:] = saved_qpos
             data.qvel[:] = saved_qvel
@@ -1948,7 +2473,8 @@ def run_demo(args: argparse.Namespace) -> None:
                 arm4_target, arm2_target, frame_center_target = targets_for_time(sample_time)
                 active_arm = selected_single_arm
                 if args.grasp_mode == "single_auto" and active_arm is None:
-                    active_arm = choose_single_arm(model, data, arm4_target, arm2_target, active_step.final_offset_xy)
+                    arm_bias = STEWART_PICKUP_XY if args.part_kind == "stewart" else active_step.final_offset_xy
+                    active_arm = choose_single_arm(model, data, arm4_target, arm2_target, arm_bias)
                 result = evaluate_grasp_ik_reachability(
                     model,
                     data,
@@ -1990,8 +2516,11 @@ def run_demo(args: argparse.Namespace) -> None:
         u = t / duration
         active_estimated_offset_xyz = active_estimated_offset(u)
         carried_pos = data.xpos[carried_body].copy()
-        aligned_plug_edge_xy = carried_pos[:2] + plug_edge_xy
-        endpoint_errors = np.linalg.norm(platform_edge_xy - aligned_plug_edge_xy, axis=1)
+        if args.part_kind == "stewart":
+            endpoint_errors = np.zeros(2, dtype=float)
+        else:
+            aligned_plug_edge_xy = carried_pos[:2] + plug_edge_xy
+            endpoint_errors = np.linalg.norm(platform_edge_xy - aligned_plug_edge_xy, axis=1)
         row: dict[str, object] = {
             "frame": frame,
             "time_s": round(t, 6),
@@ -2004,7 +2533,12 @@ def run_demo(args: argparse.Namespace) -> None:
             "carried_z_m": float(carried_pos[2]),
             "endpoint_a_xy_error_m": float(endpoint_errors[0]),
             "endpoint_b_xy_error_m": float(endpoint_errors[1]),
-            "distance_to_install_pose_m": float(np.linalg.norm(carried_pos - assembly_final_pos(final_xy, platform_z))),
+            "distance_to_install_pose_m": float(
+                np.linalg.norm(
+                    carried_pos
+                    - (stewart_place_pose() if args.part_kind == "stewart" else assembly_final_pos(final_xy, platform_z))
+                )
+            ),
             "control_mode": args.control_mode,
             "grasp_mode": args.grasp_mode,
             "selected_single_arm": selected_single_arm or "",
@@ -2058,25 +2592,36 @@ def run_demo(args: argparse.Namespace) -> None:
     if args.check:
         for frame in range(0, frames, max(1, frames // 40)):
             update_frame(frame)
-        end_position = trajectory(duration, duration, final_xy, platform_z, args.operation, true_pickup_offset_xyz)
-        aligned_plug_edge_xy = end_position[:2] + plug_edge_xy
-        endpoint_errors = np.linalg.norm(platform_edge_xy - aligned_plug_edge_xy, axis=1)
-        edge_angle = math.degrees(math.atan2(
-            platform_edge_xy[1, 1] - platform_edge_xy[0, 1],
-            platform_edge_xy[1, 0] - platform_edge_xy[0, 0],
-        ))
-        print(
-            "Geometry: large outer side docking; "
-            f"assembly step={active_step.key}; "
-            f"edge angle={edge_angle:.2f} deg; "
-            f"endpoint A xy err={endpoint_errors[0]:.6f}, "
-            f"endpoint B xy err={endpoint_errors[1]:.6f}"
-        )
+        end_position = object_trajectory(duration, duration, final_xy, platform_z, args.operation, true_pickup_offset_xyz, args.part_kind)
+        if args.part_kind == "stewart":
+            print(
+                "Geometry: Stewart platform single-arm grasp; "
+                f"pickup xy=({STEWART_PICKUP_XY[0]:.3f}, {STEWART_PICKUP_XY[1]:.3f}) m; "
+                f"place xy=({STEWART_PLACE_XY[0]:.3f}, {STEWART_PLACE_XY[1]:.3f}) m; "
+                f"final pose error={np.linalg.norm(end_position - stewart_place_pose()):.6f} m"
+            )
+        else:
+            aligned_plug_edge_xy = end_position[:2] + plug_edge_xy
+            endpoint_errors = np.linalg.norm(platform_edge_xy - aligned_plug_edge_xy, axis=1)
+            edge_angle = math.degrees(math.atan2(
+                platform_edge_xy[1, 1] - platform_edge_xy[0, 1],
+                platform_edge_xy[1, 0] - platform_edge_xy[0, 0],
+            ))
+            print(
+                "Geometry: large outer side docking; "
+                f"assembly step={active_step.key}; "
+                f"edge angle={edge_angle:.2f} deg; "
+                f"endpoint A xy err={endpoint_errors[0]:.6f}, "
+                f"endpoint B xy err={endpoint_errors[1]:.6f}"
+            )
         if args.operation == "approach":
             install_clearance = float(np.linalg.norm(end_position - assembly_final_pos(final_xy, platform_z)))
             print(f"Operation: approach; retained installation clearance={install_clearance:.6f} m")
         else:
-            print("Operation: insert; plug endpoints are aligned with the installation side.")
+            if args.part_kind == "stewart":
+                print("Operation: grasp/place; Stewart platform is lifted from the tray and placed at the show pose.")
+            else:
+                print("Operation: insert; plug endpoints are aligned with the installation side.")
         print(
             "IK reachability: "
             f"status={reachability['status']}; "
@@ -2229,7 +2774,7 @@ def main() -> None:
     )
     parser.add_argument("--scene", type=Path, default=SCENE_XML, help="Generated scene XML path.")
     parser.add_argument("--frame-scale", type=float, default=FRAME_SCALE, help="Scale applied to both hex frames.")
-    parser.add_argument("--part-kind", choices=["frame"], default="frame", help="Carried object type. The active object is a full hex-frame module.")
+    parser.add_argument("--part-kind", choices=["frame", "stewart"], default="frame", help="Carried object type: a full hex-frame module or the Stewart platform proxy.")
     parser.add_argument(
         "--assembly-step",
         choices=sorted(FRAME_STEP_BY_KEY),
@@ -2266,8 +2811,23 @@ def main() -> None:
     parser.add_argument(
         "--camera",
         default="assembly_overview",
-        choices=["assembly_overview", "insert_closeup", "frame_sequence_view", "antenna_sequence_view", "handeye_camera", "arm2_wrist_camera", "arm4_wrist_camera"],
+        choices=[
+            "assembly_overview",
+            "insert_closeup",
+            "frame_sequence_view",
+            "antenna_sequence_view",
+            "stewart_station_view",
+            "stewart_single_arm_view",
+            "handeye_camera",
+            "arm2_wrist_camera",
+            "arm4_wrist_camera",
+        ],
     )
+    parser.add_argument("--include-stewart", action="store_true", help="Add an optional Stewart platform workstation; defaults to a low-poly proxy model.")
+    parser.add_argument("--stewart-scale", type=float, default=STEWART_DEFAULT_SCALE, help="Scale relative to the original CAD assembly; defaults to the one-third URDF size.")
+    parser.add_argument("--stewart-use-cad-mesh", action="store_true", help="Load Stewart_URDF_one_third/meshes/stewart_platform.stl directly. Requires a decimated STL below MuJoCo's face limit.")
+    parser.add_argument("--hide-sequence-fixture", dest="show_sequence_fixture", action="store_false", help="Hide multi-frame target ghosts and supply queue in single-object scenes.")
+    parser.set_defaults(show_sequence_fixture=True)
     parser.add_argument("--fixed-camera", action="store_true", help="Lock the viewer to the selected fixed camera. By default the viewer camera is draggable.")
     parser.add_argument("--check", action="store_true", help="Compile the scene and sample the animation without opening a viewer.")
     parser.add_argument("--record", type=Path, help="Write an MP4/GIF. MP4 recording is streamed without retaining all frames in memory.")

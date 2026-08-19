@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot name="stewart_platform_fixed">
+  <!--
+    The SolidWorks STL contains the complete assembly in millimetres.
+    URDF uses metres, so the mesh scale is 0.001.
+    The CAD mesh minimum Z is 1275 mm; the origin offset places the base at Z=0.
+  -->
+  <link name="base_link">
+    <visual name="stewart_platform_visual">
+      <origin xyz="0 0 -1.275" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/stewart_platform.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="stewart_gray">
+        <color rgba="0.55 0.57 0.62 1.0"/>
+      </material>
+    </visual>
+    <collision name="stewart_platform_collision">
+      <origin xyz="0 0 -1.275" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/stewart_platform.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+  </link>
+</robot>

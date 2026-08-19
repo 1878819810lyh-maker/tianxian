@@ -1,0 +1,22 @@
+Source assembly:
+C:\Users\ASUS\Documents\Codex\2026-07-28\wo\outputs\stewart_unique_parts\Stewart平台总装.SLDASM
+
+Mesh:
+meshes\stewart_platform.stl
+
+SolidWorks result:
+SAVED True error=0 warning=0
+
+Binary STL validation:
+Triangles: 978840
+Actual bytes: 48942084
+Expected bytes: 48942084
+Complete: True
+
+Bounding box in exported STL coordinates (millimetres):
+Min: -749.944397, -749.983154, 1275.000000
+Max:  749.944397,  749.983154, 2633.940430
+Size: 1499.888794, 1499.966309, 1358.940430
+
+URDF mesh scale:
+0.001 0.001 0.001
