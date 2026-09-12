@@ -40,21 +40,21 @@ STEWART_URDF = STEWART_MODEL_DIR / "stewart_platform_fixed_one_third.urdf"
 STEWART_MESH = STEWART_MODEL_DIR / "meshes" / "stewart_platform.stl"
 STEWART_CAD_MIN_Z_M = 1.275
 STEWART_STATION_POS = np.array([1.55, 1.55, 0.0], dtype=float)
-STEWART_DEFAULT_SCALE = 1.0 / 3.0
+STEWART_DEFAULT_SCALE = 0.1
 STEWART_PICKUP_XY = STEWART_STATION_POS[:2] + np.array([-0.12, -0.10], dtype=float)
 STEWART_PLACE_XY = STEWART_STATION_POS[:2] + np.array([-0.46, -0.40], dtype=float)
 STEWART_FIDUCIAL_LOCAL_UNSCALED = np.array([0.075, 0.045, 1.379], dtype=float)
 STEWART_FIDUCIAL_LOCAL_OFFSET = STEWART_FIDUCIAL_LOCAL_UNSCALED * STEWART_DEFAULT_SCALE
-STEWART_GRASP_LEG_INDEX = 3
-STEWART_GRASP_LEG_FRACTION = 0.52
+STEWART_GRASP_LEG_INDEX = 1
+STEWART_GRASP_LEG_FRACTION = 0.54
 IDENTITY_QUAT = np.array([1.0, 0.0, 0.0, 0.0], dtype=float)
 
 FRAME_SCALE = 0.22
 ROBOT_SCALE = 0.96
 ROBOT_EDGE_ALPHA = 0.84
 ROBOT_YAW_DEG = -30.0
-GRIP_TOPDOWN_HEIGHT = 0.072
-GRIP_TOPDOWN_BACKSET = 0.018
+GRIP_TOPDOWN_HEIGHT = 0.08
+GRIP_TOPDOWN_BACKSET = 0.075
 GRIP_FINGER_OFFSET = 0.034
 GRIP_ROD_TOP_CLEARANCE = 0.008
 GRASP_APPROACH_END = 0.16
@@ -706,7 +706,7 @@ def add_grip_sites(robot_body: ET.Element, robot_scale: float, enable_contact_pa
                 name=f"{arm}_clip{suffix}_moving_grip_pad",
                 type="box",
                 pos=fmt([0.020 * robot_scale, 0.004 * robot_scale, 0.015 * robot_scale]),
-                size=fmt([0.010 * robot_scale, 0.030 * robot_scale, 0.020 * robot_scale]),
+                size=fmt([0.008 * robot_scale, 0.018 * robot_scale, 0.010 * robot_scale]),
                 rgba="0.02 0.92 1 1",
                 contype="1" if enable_contact_pads else "0",
                 conaffinity="1" if enable_contact_pads else "0",
@@ -778,6 +778,8 @@ def add_stewart_proxy_geoms(
         contype="1" if grasp_contact else "0",
         conaffinity="1" if grasp_contact else "0",
         friction="1.2 0.10 0.08",
+        solref="0.003 1",
+        solimp="0.98 0.995 0.0001",
     )
     add(
         parent,
@@ -839,6 +841,10 @@ def add_stewart_work_tray(
     rgba: str = "0.10 0.11 0.11 1",
     enable_floor_contact: bool = False,
 ) -> None:
+    # The supply fixture must accommodate the configured random XY offsets.
+    # It is a workstation, not part of the Stewart payload, so shrinking it
+    # together with a small platform would make the platform overlap its rails.
+    tray_scale = max(scale, 0.40)
     tray = add(world, "body", name=f"{prefix}_work_tray", pos=fmt(position))
     add(
         tray,
@@ -846,16 +852,16 @@ def add_stewart_work_tray(
         name=f"{prefix}_tray_floor",
         type="box",
         pos=fmt([0.0, 0.0, 0.010]),
-        size=fmt([0.88 * scale, 0.88 * scale, 0.010]),
+        size=fmt([0.88 * tray_scale, 0.88 * tray_scale, 0.010]),
         rgba=rgba,
         contype="1" if enable_floor_contact else "0",
         conaffinity="1" if enable_floor_contact else "0",
     )
     for name, x, y, sx, sy in (
-        ("front", 0.0, -0.88 * scale, 0.88 * scale, 0.018 * scale),
-        ("back", 0.0, 0.88 * scale, 0.88 * scale, 0.018 * scale),
-        ("left", -0.88 * scale, 0.0, 0.018 * scale, 0.88 * scale),
-        ("right", 0.88 * scale, 0.0, 0.018 * scale, 0.88 * scale),
+        ("front", 0.0, -0.88 * tray_scale, 0.88 * tray_scale, 0.018 * tray_scale),
+        ("back", 0.0, 0.88 * tray_scale, 0.88 * tray_scale, 0.018 * tray_scale),
+        ("left", -0.88 * tray_scale, 0.0, 0.018 * tray_scale, 0.88 * tray_scale),
+        ("right", 0.88 * tray_scale, 0.0, 0.018 * tray_scale, 0.88 * tray_scale),
     ):
         add(
             tray,
@@ -964,7 +970,7 @@ def add_carried_stewart_platform(
         ("center", [0.008 * scale, 0.008 * scale, 0.007 * scale], [0.018 * scale, 0.018 * scale, 0.003 * scale]),
     ):
         add(fiducial, "geom", name=f"{fiducial_prefix}_fiducial_{mark_name}", type="box", pos=fmt(pos), size=fmt(size), material="fiducial_black", contype="0", conaffinity="0")
-    add(fiducial, "site", name=f"{site_prefix}_fiducial_site", pos=fmt([0.0, 0.0, 0.010 * scale]), size=fmt([0.012 * scale]), rgba="1 1 1 1")
+    add(fiducial, "site", name=f"{site_prefix}_fiducial_site", pos=fmt([0.0, 0.0, 0.010 * scale]), size=fmt([0.012 * scale]), rgba="1 1 1 0")
 
 
 def add_frame_top_fiducial(target_frame: ET.Element, prefix: str, half_x: float, half_depth: float, half_y: float) -> None:
@@ -1002,7 +1008,7 @@ def add_frame_top_fiducial(target_frame: ET.Element, prefix: str, half_x: float,
             contype="0",
             conaffinity="0",
         )
-    add(marker, "site", name=f"{prefix}_frame_target_fiducial_site", pos="0 0.008 0", size="0.008", rgba="1 1 1 1")
+    add(marker, "site", name=f"{prefix}_frame_target_fiducial_site", pos="0 0.008 0", size="0.008", rgba="1 1 1 0")
 
 
 def add_combo_stewart_fixture(world: ET.Element, scale: float, count: int = 3) -> None:
@@ -1223,8 +1229,8 @@ def add_frame_sequence_fixture(
 def frame_grip_points(half_x: float, half_depth: float, half_y: float) -> dict[str, np.ndarray]:
     """Marker positions on the two existing inner diagonal rods before the docking side."""
     surface_y = half_depth + GRIP_ROD_TOP_CLEARANCE
-    upper_grip = np.array([0.0, surface_y, half_y * 0.48])
-    lower_grip = np.array([-half_x * 0.47, surface_y, half_y * 0.24])
+    upper_grip = np.array([half_x * 0.35, surface_y, -half_y * 0.65])
+    lower_grip = np.array([half_x * 0.65, surface_y, -half_y * 0.35])
     return {
         "upper_grip": upper_grip,
         "lower_grip": lower_grip,
@@ -1547,7 +1553,7 @@ def build_scene_xml(
         name="robot_platform_contact_pad",
         type="box",
         pos=fmt([0, 0, -0.06 * ROBOT_SCALE]),
-        size=fmt([0.16 * ROBOT_SCALE, 0.16 * ROBOT_SCALE, 0.012 * ROBOT_SCALE]),
+        size=fmt([0.10 * ROBOT_SCALE, 0.10 * ROBOT_SCALE, 0.012 * ROBOT_SCALE]),
         rgba="0.04 0.04 0.045 0.55",
         contype="0",
         conaffinity="0",
@@ -1596,7 +1602,7 @@ def build_scene_xml(
             ("center", "0.006 0.006 0.005", "0.014 0.014 0.002"),
         ):
             add(fiducial, "geom", name=f"carried_fiducial_{mark_name}", type="box", pos=pos, size=size, material="fiducial_black", contype="0", conaffinity="0")
-        add(fiducial, "site", name="carried_frame_fiducial_site", pos="0 0 0.008", size="0.008", rgba="1 1 1 1")
+        add(fiducial, "site", name="carried_frame_fiducial_site", pos="0 0 0.008", size="0.008", rgba="1 1 1 0")
         add(
             carried,
             "site",
@@ -1614,7 +1620,7 @@ def build_scene_xml(
                 type="box",
                 pos=fmt([px, 0.0, pz]),
                 size="0.022 0.085 0.022",
-                material="install_yellow",
+                rgba="0 0 0 0",
                 contype="0",
                 conaffinity="0",
             )
@@ -1625,7 +1631,7 @@ def build_scene_xml(
                 type="capsule",
                 fromto=fmt([px, -half_depth - 0.095, pz, px, half_depth + 0.085, pz]),
                 size="0.014",
-                material="install_yellow",
+                rgba="0 0 0 0",
                 contype="0",
                 conaffinity="0",
             )
@@ -1636,7 +1642,7 @@ def build_scene_xml(
                 type="sphere",
                 pos=fmt([px, -half_depth - 0.100, pz]),
                 size="0.026",
-                material="install_yellow",
+                rgba="0 0 0 0",
                 contype="0",
                 conaffinity="0",
             )
@@ -1647,7 +1653,7 @@ def build_scene_xml(
                 type="sphere",
                 pos=fmt([px, half_depth + 0.115, pz]),
                 size="0.030",
-                material="install_yellow",
+                rgba="0 0 0 0",
                 contype="0",
                 conaffinity="0",
             )
@@ -1914,13 +1920,10 @@ def solve_sites_ik(
     dof_ids = [int(model.jnt_dofadr[jid]) for jid in joint_ids]
     qpos_ids = [int(model.jnt_qposadr[jid]) for jid in joint_ids]
     damping = 0.028
-
     for _ in range(iterations):
         mujoco.mj_forward(model, data)
         primary_err = np.linalg.norm(site_ids[0][1] - data.site_xpos[site_ids[0][0]])
         guide_err = max(np.linalg.norm(target - data.site_xpos[site_id]) for site_id, target, _weight in site_ids[1:])
-        if primary_err < 0.003 and guide_err < 0.012:
-            return
 
         rows = []
         errors = []
@@ -1930,6 +1933,9 @@ def solve_sites_ik(
             mujoco.mj_jacSite(model, data, jacp, jacr, site_id)
             rows.append(jacp[:, dof_ids] * weight)
             errors.append((target - data.site_xpos[site_id]) * weight)
+
+        if primary_err < 0.003 and guide_err < 0.012:
+            return
 
         j = np.vstack(rows)
         err = np.concatenate(errors)
@@ -2061,7 +2067,7 @@ def apply_robot_pose(
     arm4_pose_target = staged_grip_target(model, data, arm4_target, u, operation)
     arm2_pose_target = staged_grip_target(model, data, arm2_target, u, operation)
     base_guide_weight = 0.26 + 0.40 * smoothstep((u - GRASP_TOUCH_END) / (INSTALL_END - GRASP_TOUCH_END))
-    release_fade = smoothstep((u - INSTALL_END) / (1.0 - INSTALL_END))
+    release_fade = smoothstep((u - RELEASE_END) / (1.0 - RELEASE_END))
     guide_weight = base_guide_weight * (1.0 - 0.66 * release_fade)
     if u < INSTALL_END:
         finger_weight = 0.42
@@ -2141,7 +2147,7 @@ def apply_single_arm_pose(
     u = min(1.0, max(0.0, t / duration))
     pose_target = staged_grip_target(model, data, target, u, operation)
     base_guide_weight = 0.26 + 0.40 * smoothstep((u - GRASP_TOUCH_END) / (INSTALL_END - GRASP_TOUCH_END))
-    release_fade = smoothstep((u - INSTALL_END) / (1.0 - INSTALL_END))
+    release_fade = smoothstep((u - RELEASE_END) / (1.0 - RELEASE_END))
     guide_weight = base_guide_weight * (1.0 - 0.66 * release_fade)
     if u < INSTALL_END:
         finger_weight = 0.42
@@ -2824,7 +2830,7 @@ def main() -> None:
         ],
     )
     parser.add_argument("--include-stewart", action="store_true", help="Add an optional Stewart platform workstation; defaults to a low-poly proxy model.")
-    parser.add_argument("--stewart-scale", type=float, default=STEWART_DEFAULT_SCALE, help="Scale relative to the original CAD assembly; defaults to the one-third URDF size.")
+    parser.add_argument("--stewart-scale", type=float, default=STEWART_DEFAULT_SCALE, help="Scale relative to the original CAD assembly; defaults to 0.1 for the current frame-center fit.")
     parser.add_argument("--stewart-use-cad-mesh", action="store_true", help="Load Stewart_URDF_one_third/meshes/stewart_platform.stl directly. Requires a decimated STL below MuJoCo's face limit.")
     parser.add_argument("--hide-sequence-fixture", dest="show_sequence_fixture", action="store_false", help="Hide multi-frame target ghosts and supply queue in single-object scenes.")
     parser.set_defaults(show_sequence_fixture=True)

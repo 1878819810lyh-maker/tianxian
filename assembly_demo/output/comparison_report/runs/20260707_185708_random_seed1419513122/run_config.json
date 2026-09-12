@@ -1,0 +1,19 @@
+{
+  "run_id": "20260707_185708_random_seed1419513122",
+  "run_directory": "/home/lyh/my_project/my_project/assembly_demo/output/comparison_report/runs/20260707_185708_random_seed1419513122",
+  "run_mode": "random",
+  "part_offset_xyz_m": [
+    -0.19612771912209634,
+    -0.07798940956440212,
+    0.06499564073940939
+  ],
+  "vision_seed": 1419513122,
+  "pbvs_steps": 5,
+  "camera": "assembly_overview",
+  "width": 854,
+  "height": 480,
+  "record_video": true,
+  "viewer_mode": "both",
+  "show_unreachable_viewer": false,
+  "ik_reachability_note": "status is computed from grasp-target inverse-kinematics residual, not from contact error"
+}

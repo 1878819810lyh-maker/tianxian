@@ -1,0 +1,17 @@
+{
+  "run_id": "20260707_182458_random_seed332893845",
+  "run_directory": "/home/lyh/my_project/my_project/assembly_demo/output/comparison_report/runs/20260707_182458_random_seed332893845",
+  "run_mode": "random",
+  "part_offset_xyz_m": [
+    -0.06409002693640067,
+    0.02566301780881579,
+    0.012671059658561905
+  ],
+  "vision_seed": 332893845,
+  "pbvs_steps": 5,
+  "camera": "assembly_overview",
+  "width": 854,
+  "height": 480,
+  "record_video": false,
+  "viewer_mode": "both"
+}

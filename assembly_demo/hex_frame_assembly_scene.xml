@@ -1,0 +1,393 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="hex_frame_assembly_demo">
+  <compiler angle="radian" coordinate="local" autolimits="true" />
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast" />
+  <statistic center="0 0.25 0.45" extent="1.55" />
+  <visual>
+    <global offwidth="1600" offheight="1200" />
+    <headlight ambient="0.35 0.35 0.35" diffuse="0.7 0.7 0.7" specular="0.08 0.08 0.08" />
+    <map znear="0.01" zfar="30" />
+    <rgba haze="0 0 0 0" />
+  </visual>
+  <default>
+    <joint damping="1.5" armature="0.01" />
+    <geom friction="0.8 0.1 0.1" solref="0.02 1" solimp="0.9 0.95 0.001" />
+    <site type="sphere" />
+  </default>
+  <asset>
+    <material name="socket_blue" rgba="0.05 0.45 1 1" />
+    <material name="install_yellow" rgba="1 0.85 0.05 1" />
+    <material name="grip_marker_green" rgba="0.05 1 0.28 1" />
+    <material name="fiducial_white" rgba="0.96 0.96 0.90 1" />
+    <material name="fiducial_black" rgba="0.02 0.02 0.025 1" />
+    <material name="camera_body" rgba="0.12 0.15 0.17 1" />
+    <material name="camera_lens" rgba="0.0 0.08 0.14 1" />
+    <material name="tray_dark" rgba="0.08 0.09 0.10 1" />
+    <material name="tray_slot" rgba="0.16 0.18 0.19 1" />
+    <material name="tray_rail" rgba="0.30 0.33 0.34 1" />
+    <material name="tray_label" rgba="0.95 0.88 0.42 1" />
+    <material name="stewart_yellow" rgba="0.96 0.72 0.12 1" />
+    <mesh name="beijia_中心六边3_1" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_中心六边3_1.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_中心六边3_2" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_中心六边3_2.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_中心横杆3_1" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_中心横杆3_1.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_中心横杆3_10" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_中心横杆3_10.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_中心横杆3_11" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_中心横杆3_11.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_中心横杆3_12" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_中心横杆3_12.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_中心横杆3_13" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_中心横杆3_13.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_中心横杆3_2" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_中心横杆3_2.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_中心横杆3_3" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_中心横杆3_3.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_中心横杆3_4" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_中心横杆3_4.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_中心横杆3_5" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_中心横杆3_5.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_中心横杆3_6" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_中心横杆3_6.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_中心横杆3_8" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_中心横杆3_8.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_中心横杆3_9" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_中心横杆3_9.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_中心立杆3_1" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_中心立杆3_1.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧梯形3_1" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧梯形3_1.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧梯形3_10" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧梯形3_10.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧梯形3_11" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧梯形3_11.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧梯形3_12" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧梯形3_12.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧梯形3_2" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧梯形3_2.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧梯形3_3" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧梯形3_3.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧梯形3_4" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧梯形3_4.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧梯形3_5" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧梯形3_5.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧梯形3_6" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧梯形3_6.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧梯形3_7" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧梯形3_7.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧梯形3_8" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧梯形3_8.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧梯形3_9" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧梯形3_9.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧横杆3_10" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧横杆3_10.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧横杆3_11" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧横杆3_11.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧横杆3_12" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧横杆3_12.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧横杆3_13" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧横杆3_13.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧横杆3_2" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧横杆3_2.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧横杆3_3" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧横杆3_3.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧横杆3_4" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧横杆3_4.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧横杆3_5" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧横杆3_5.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧横杆3_6" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧横杆3_6.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧横杆3_7" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧横杆3_7.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧横杆3_8" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧横杆3_8.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧横杆3_9" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧横杆3_9.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧立杆3_1" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧立杆3_1.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧立杆3_2" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧立杆3_2.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧立杆3_3" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧立杆3_3.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧立杆3_4" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧立杆3_4.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧立杆3_5" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧立杆3_5.stl" scale="0.22 0.22 0.22" />
+    <mesh name="beijia_外侧立杆3_7" file="/home/lyh/my_project/my_project/backframe_full_project/meshes/beijia_外侧立杆3_7.stl" scale="0.22 0.22 0.22" />
+    <mesh name="base_link" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/base_link.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm1_link1" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm1_link1.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm1_link2" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm1_link2.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm1_link3" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm1_link3.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm1_link4" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm1_link4.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm1_link5" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm1_link5.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm1_link6" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm1_link6.STL" scale="0.96 0.96 0.96" />
+    <mesh name="clip1_base" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/clip1_base.STL" scale="0.96 0.96 0.96" />
+    <mesh name="clip1L" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/clip1L.STL" scale="0.96 0.96 0.96" />
+    <mesh name="clip1R" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/clip1R.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm2_link1" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm2_link1.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm2_link2" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm2_link2.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm2_link3" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm2_link3.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm2_link4" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm2_link4.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm2_link5" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm2_link5.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm2_link6" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm2_link6.STL" scale="0.96 0.96 0.96" />
+    <mesh name="clip2_base" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/clip2_base.STL" scale="0.96 0.96 0.96" />
+    <mesh name="clip2L" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/clip2L.STL" scale="0.96 0.96 0.96" />
+    <mesh name="clip2R" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/clip2R.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm3_link1" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm3_link1.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm3_link2" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm3_link2.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm3_link3" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm3_link3.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm3_link4" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm3_link4.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm3_link5" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm3_link5.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm3_link6" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm3_link6.STL" scale="0.96 0.96 0.96" />
+    <mesh name="clip3_base" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/clip3_base.STL" scale="0.96 0.96 0.96" />
+    <mesh name="clip3L" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/clip3L.STL" scale="0.96 0.96 0.96" />
+    <mesh name="clip3R" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/clip3R.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm4_link1" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm4_link1.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm4_link2" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm4_link2.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm4_link3" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm4_link3.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm4_link4" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm4_link4.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm4_link5" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm4_link5.STL" scale="0.96 0.96 0.96" />
+    <mesh name="arm4_link6" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/arm4_link6.STL" scale="0.96 0.96 0.96" />
+    <mesh name="clip4_base" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/clip4_base.STL" scale="0.96 0.96 0.96" />
+    <mesh name="clip4L" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/clip4L.STL" scale="0.96 0.96 0.96" />
+    <mesh name="clip4R" content_type="model/stl" file="/home/lyh/robot_fourarm/meshes/clip4R.STL" scale="0.96 0.96 0.96" />
+  </asset>
+  <worldbody>
+    <light name="key_light" pos="-1.8 -2.6 3.2" dir="0.5 0.6 -1" diffuse="0.9 0.9 0.9" specular="0.1 0.1 0.1" />
+    <light name="fill_light" pos="2.0 1.8 2.8" dir="-0.6 -0.4 -1" diffuse="0.45 0.45 0.45" />
+    <geom name="floor" type="plane" pos="0 0 0" size="3 3 0.03" rgba="0.18 0.20 0.23 1" />
+    <camera name="assembly_overview" pos="1.65 -1.55 1.85" xyaxes="0.773284 0.634059 -0 -0.342215 0.417358 0.841844" fovy="55" />
+    <camera name="insert_closeup" pos="0.562768 -0.0373426 1.3" xyaxes="0.823648 0.567102 -0 -0.449013 0.652138 0.610822" fovy="42" />
+    <camera name="frame_sequence_view" pos="2.35 -2.05 2.2" xyaxes="0.79273 0.609572 -0 -0.284017 0.369356 0.884822" fovy="58" />
+    <camera name="antenna_sequence_view" pos="2.35 -2.05 2.2" xyaxes="0.79273 0.609572 -0 -0.284017 0.369356 0.884822" fovy="58" />
+    <camera name="stewart_station_view" pos="2.55 0.3 1.35" xyaxes="0.780869 0.624695 -0 -0.318816 0.39852 0.859964" fovy="48" />
+    <camera name="stewart_single_arm_view" pos="2.25 -1.25 1.6" xyaxes="0.801462 0.598045 -0 -0.258821 0.346855 0.901501" fovy="55" />
+    <camera name="handeye_camera" pos="0.76 -0.52 1.18" xyaxes="0.820127 0.572182 -0 -0.357726 0.512741 0.780467" fovy="48" />
+    <geom name="handeye_camera_tripod" type="cylinder" pos="0.76 -0.52 0.59" size="0.012 0.59" rgba="0.18 0.19 0.20 1" contype="0" conaffinity="0" />
+    <body name="handeye_camera_mount" pos="0.76 -0.52 1.18" xyaxes="0.820127 0.572182 -0 -0.357726 0.512741 0.780467">
+      <geom name="handeye_camera_body" type="box" pos="0 0 0.018" size="0.052 0.035 0.026" material="camera_body" contype="0" conaffinity="0" />
+      <geom name="handeye_camera_lens" type="cylinder" pos="0 0 -0.022" size="0.019 0.014" material="camera_lens" contype="0" conaffinity="0" />
+      <geom name="handeye_camera_view_ray" type="capsule" fromto="0 0 -0.034 0 0 -0.18" size="0.003" rgba="0.05 0.75 1 0.55" contype="0" conaffinity="0" />
+    </body>
+    <body name="platform_frame" pos="0 0 0.167" quat="0.70710678 0.70710678 0 0">
+      <body name="platform_visual" pos="-0.378968 -0.132124 -0.40873">
+        <geom name="platform_v_beijia_中心六边3_1" type="mesh" mesh="beijia_中心六边3_1" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_中心六边3_2" type="mesh" mesh="beijia_中心六边3_2" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_中心横杆3_1" type="mesh" mesh="beijia_中心横杆3_1" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_中心横杆3_10" type="mesh" mesh="beijia_中心横杆3_10" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_中心横杆3_11" type="mesh" mesh="beijia_中心横杆3_11" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_中心横杆3_12" type="mesh" mesh="beijia_中心横杆3_12" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_中心横杆3_13" type="mesh" mesh="beijia_中心横杆3_13" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_中心横杆3_2" type="mesh" mesh="beijia_中心横杆3_2" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_中心横杆3_3" type="mesh" mesh="beijia_中心横杆3_3" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_中心横杆3_4" type="mesh" mesh="beijia_中心横杆3_4" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_中心横杆3_5" type="mesh" mesh="beijia_中心横杆3_5" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_中心横杆3_6" type="mesh" mesh="beijia_中心横杆3_6" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_中心横杆3_8" type="mesh" mesh="beijia_中心横杆3_8" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_中心横杆3_9" type="mesh" mesh="beijia_中心横杆3_9" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_中心立杆3_1" type="mesh" mesh="beijia_中心立杆3_1" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧梯形3_1" type="mesh" mesh="beijia_外侧梯形3_1" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧梯形3_10" type="mesh" mesh="beijia_外侧梯形3_10" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧梯形3_11" type="mesh" mesh="beijia_外侧梯形3_11" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧梯形3_12" type="mesh" mesh="beijia_外侧梯形3_12" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧梯形3_2" type="mesh" mesh="beijia_外侧梯形3_2" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧梯形3_3" type="mesh" mesh="beijia_外侧梯形3_3" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧梯形3_4" type="mesh" mesh="beijia_外侧梯形3_4" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧梯形3_5" type="mesh" mesh="beijia_外侧梯形3_5" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧梯形3_6" type="mesh" mesh="beijia_外侧梯形3_6" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧梯形3_7" type="mesh" mesh="beijia_外侧梯形3_7" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧梯形3_8" type="mesh" mesh="beijia_外侧梯形3_8" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧梯形3_9" type="mesh" mesh="beijia_外侧梯形3_9" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧横杆3_10" type="mesh" mesh="beijia_外侧横杆3_10" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧横杆3_11" type="mesh" mesh="beijia_外侧横杆3_11" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧横杆3_12" type="mesh" mesh="beijia_外侧横杆3_12" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧横杆3_13" type="mesh" mesh="beijia_外侧横杆3_13" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧横杆3_2" type="mesh" mesh="beijia_外侧横杆3_2" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧横杆3_3" type="mesh" mesh="beijia_外侧横杆3_3" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧横杆3_4" type="mesh" mesh="beijia_外侧横杆3_4" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧横杆3_5" type="mesh" mesh="beijia_外侧横杆3_5" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧横杆3_6" type="mesh" mesh="beijia_外侧横杆3_6" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧横杆3_7" type="mesh" mesh="beijia_外侧横杆3_7" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧横杆3_8" type="mesh" mesh="beijia_外侧横杆3_8" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧横杆3_9" type="mesh" mesh="beijia_外侧横杆3_9" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧立杆3_1" type="mesh" mesh="beijia_外侧立杆3_1" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧立杆3_2" type="mesh" mesh="beijia_外侧立杆3_2" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧立杆3_3" type="mesh" mesh="beijia_外侧立杆3_3" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧立杆3_4" type="mesh" mesh="beijia_外侧立杆3_4" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧立杆3_5" type="mesh" mesh="beijia_外侧立杆3_5" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+        <geom name="platform_v_beijia_外侧立杆3_7" type="mesh" mesh="beijia_外侧立杆3_7" rgba="0.58 0.62 0.67 1" contype="0" conaffinity="0" group="1" />
+      </body>
+      <geom name="platform_collision_box" type="box" pos="0 0 0" size="0.362841 0.132 0.404684" rgba="0 0 0 0" contype="1" conaffinity="1" />
+    </body>
+    <geom name="edge_a_socket_outer" type="cylinder" pos="0.0280213 0.345535 0.311" size="0.044 0.022" material="socket_blue" contype="0" conaffinity="0" />
+    <geom name="edge_a_socket_hole" type="cylinder" pos="0.0280213 0.345535 0.314" size="0.020 0.023" rgba="0.02 0.03 0.05 1" contype="0" conaffinity="0" />
+    <geom name="edge_a_socket_axis_marker" type="capsule" fromto="0.0280213 0.345535 0.321 0.0280213 0.345535 0.441" size="0.010" material="socket_blue" contype="0" conaffinity="0" />
+    <geom name="edge_a_install_target_marker" type="sphere" pos="0.0280213 0.345535 0.371" size="0.028" material="socket_blue" contype="0" conaffinity="0" />
+    <site name="edge_a_socket_site" pos="0.0280213 0.345535 0.371" size="0.014" rgba="0.1 0.8 1 1" />
+    <geom name="edge_b_socket_outer" type="cylinder" pos="0.285232 0.197035 0.311" size="0.044 0.022" material="socket_blue" contype="0" conaffinity="0" />
+    <geom name="edge_b_socket_hole" type="cylinder" pos="0.285232 0.197035 0.314" size="0.020 0.023" rgba="0.02 0.03 0.05 1" contype="0" conaffinity="0" />
+    <geom name="edge_b_socket_axis_marker" type="capsule" fromto="0.285232 0.197035 0.321 0.285232 0.197035 0.441" size="0.010" material="socket_blue" contype="0" conaffinity="0" />
+    <geom name="edge_b_install_target_marker" type="sphere" pos="0.285232 0.197035 0.371" size="0.028" material="socket_blue" contype="0" conaffinity="0" />
+    <site name="edge_b_socket_site" pos="0.285232 0.197035 0.371" size="0.014" rgba="0.1 0.8 1 1" />
+    <body name="stewart_pickup_work_tray" pos="1.43 1.45 0">
+      <geom name="stewart_pickup_tray_floor" type="box" pos="0 0 0.01" size="0.352 0.352 0.01" rgba="0.09 0.10 0.10 1" contype="0" conaffinity="0" />
+      <geom name="stewart_pickup_tray_front_rail" type="box" pos="0 -0.352 0.055" size="0.352 0.0072 0.045" material="tray_rail" contype="0" conaffinity="0" />
+      <geom name="stewart_pickup_tray_back_rail" type="box" pos="0 0.352 0.055" size="0.352 0.0072 0.045" material="tray_rail" contype="0" conaffinity="0" />
+      <geom name="stewart_pickup_tray_left_rail" type="box" pos="-0.352 0 0.055" size="0.0072 0.352 0.045" material="tray_rail" contype="0" conaffinity="0" />
+      <geom name="stewart_pickup_tray_right_rail" type="box" pos="0.352 0 0.055" size="0.0072 0.352 0.045" material="tray_rail" contype="0" conaffinity="0" />
+    </body>
+    <body name="stewart_place_work_tray" pos="1.09 1.15 0">
+      <geom name="stewart_place_tray_floor" type="box" pos="0 0 0.01" size="0.352 0.352 0.01" rgba="0.06 0.16 0.14 1" contype="0" conaffinity="0" />
+      <geom name="stewart_place_tray_front_rail" type="box" pos="0 -0.352 0.055" size="0.352 0.0072 0.045" material="tray_rail" contype="0" conaffinity="0" />
+      <geom name="stewart_place_tray_back_rail" type="box" pos="0 0.352 0.055" size="0.352 0.0072 0.045" material="tray_rail" contype="0" conaffinity="0" />
+      <geom name="stewart_place_tray_left_rail" type="box" pos="-0.352 0 0.055" size="0.0072 0.352 0.045" material="tray_rail" contype="0" conaffinity="0" />
+      <geom name="stewart_place_tray_right_rail" type="box" pos="0.352 0 0.055" size="0.0072 0.352 0.045" material="tray_rail" contype="0" conaffinity="0" />
+    </body>
+    <site name="stewart_place_target_site" pos="1.09 1.15 0.16" size="0.030" rgba="0.1 1.0 0.55 1" />
+    <body name="robot_on_platform" pos="1.09 1.09 0.36812" quat="0.976296 0 0 0.21644">
+      <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.2 0.2 0.2 1" mesh="base_link" />
+      <geom type="mesh" rgba="0.2 0.2 0.2 1" mesh="base_link" contype="0" conaffinity="0" />
+      <body name="arm2_link1" pos="0.10512 0 0.0672" quat="0.499998 -0.5 0.500002 -0.5">
+        <inertial pos="0 0 0" quat="0.707107 0.707107 0 0" mass="0.301" diaginertia="0.0002 0.0002 0.00018" />
+        <joint name="arm2_joint1" pos="0 0 0" axis="0 0 -1" range="-3.14 3.14" actuatorfrcrange="-100 100" damping="2" armature="0.01" frictionloss="0.02" />
+        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.85 0.85 0.85 1" mesh="arm2_link1" />
+        <geom type="mesh" rgba="0.85 0.85 0.85 1" mesh="arm2_link1" contype="0" conaffinity="0" />
+        <body name="arm2_link2" pos="-0.0264 0 0.11472" quat="0.499998 0.5 0.500002 0.5">
+          <inertial pos="0 0 0" quat="0.5 0.5 -0.5 0.5" mass="0.216" diaginertia="0.0002 0.00018 0.00016" />
+          <joint name="arm2_joint2" pos="0 0 0" axis="0 0 -1" range="-3.14 3.14" actuatorfrcrange="-100 100" damping="2" armature="0.01" frictionloss="0.02" />
+          <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.85 0.85 0.85 1" mesh="arm2_link2" />
+          <geom type="mesh" rgba="0.85 0.85 0.85 1" mesh="arm2_link2" contype="0" conaffinity="0" />
+          <body name="arm2_link3" pos="0 0.04704 0.02856" quat="0.499609 -0.500389 -0.49961 -0.500391">
+            <inertial pos="0 0 0" quat="0.5 0.5 -0.5 0.5" mass="0.316" diaginertia="0.00022 0.0002 0.00018" />
+            <joint name="arm2_joint3" pos="0 0 0" axis="0 0 -1" range="-3.14 3.14" actuatorfrcrange="-100 100" damping="2" armature="0.01" frictionloss="0.02" />
+            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.85 0.85 0.85 1" mesh="arm2_link3" />
+            <geom type="mesh" rgba="0.85 0.85 0.85 1" mesh="arm2_link3" contype="0" conaffinity="0" />
+            <body name="arm2_link4" pos="-0.0264 0 0.11664" quat="0.499998 0.5 0.500002 0.5">
+              <inertial pos="0 0 0" quat="0.5 0.5 -0.5 0.5" mass="0.366" diaginertia="0.00029 0.00025 0.00024" />
+              <joint name="arm2_joint4" pos="0 0 0" axis="0 0 -1" range="-3.14 3.14" actuatorfrcrange="-100 100" damping="2" armature="0.01" frictionloss="0.02" />
+              <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.85 0.85 0.85 1" mesh="arm2_link4" />
+              <geom type="mesh" rgba="0.85 0.85 0.85 1" mesh="arm2_link4" contype="0" conaffinity="0" />
+              <body name="arm2_link5" pos="0.00019007 0.09504 0.00216">
+                <inertial pos="0 0 0" quat="0.5 0.5 -0.5 0.5" mass="0.207" diaginertia="0.0002 0.00019 0.00016" />
+                <joint name="arm2_joint5" pos="0 0 0" axis="0 0 -1" range="-3.14 3.14" actuatorfrcrange="-100 100" damping="2" armature="0.01" frictionloss="0.02" />
+                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.85 0.85 0.85 1" mesh="arm2_link5" />
+                <geom type="mesh" rgba="0.85 0.85 0.85 1" mesh="arm2_link5" contype="0" conaffinity="0" />
+                <body name="arm2_link6" pos="0 0.04512 0.02856" quat="0.49995 -0.500052 -0.499948 -0.50005">
+                  <inertial pos="0.0447382 0.000124757 0" quat="-0.000953533 0.707106 0.000953533 0.707106" mass="0.518" diaginertia="0.000978965 0.000858965 0.00025" />
+                  <joint name="arm2_joint6" pos="0 0 0" axis="0 0 -1" range="-3.14 3.14" actuatorfrcrange="-100 100" damping="2" armature="0.01" frictionloss="0.02" />
+                  <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.85 0.85 0.85 1" mesh="arm2_link6" />
+                  <geom type="mesh" rgba="0.85 0.85 0.85 1" mesh="arm2_link6" contype="0" conaffinity="0" />
+                  <geom pos="0 -0.00019007 0.06816" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="1 0.5 0 1" mesh="clip2_base" />
+                  <geom pos="0 -0.00019007 0.06816" quat="1 0 0 0" type="mesh" rgba="1 0.5 0 1" mesh="clip2_base" contype="0" conaffinity="0" />
+                  <body name="clip2L" pos="-0.0085056 -0.0122621 0.154848">
+                    <inertial pos="0 0 0" quat="0.707107 0 0 0.707107" mass="0.023" diaginertia="5e-06 3e-06 3e-06" />
+                    <joint name="clip2_L" pos="0 0 0" axis="-1 0 0" type="slide" range="0 0.0192" actuatorfrcrange="-10 10" damping="2" armature="0.01" frictionloss="0.02" />
+                    <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="1 0.5 0 1" mesh="clip2L" />
+                    <geom type="mesh" rgba="1 0.5 0 1" mesh="clip2L" contype="0" conaffinity="0" />
+                    <geom name="arm2_clipL_moving_grip_pad" type="box" pos="0.0192 0.00384 0.0144" size="0.0096 0.0288 0.0192" rgba="0.02 0.92 1 1" contype="1" conaffinity="1" friction="1.4 0.15 0.10" />
+                  </body>
+                  <body name="clip2R" pos="0.0086976 0.0118819 0.154848" quat="-3.67321e-06 0 0 1">
+                    <inertial pos="0 0 0" quat="0.707107 0 0 0.707107" mass="0.023" diaginertia="5e-06 3e-06 3e-06" />
+                    <joint name="clip2_R" pos="0 0 0" axis="-1 0 0" type="slide" range="0 0.0192" actuatorfrcrange="-10 10" damping="2" armature="0.01" frictionloss="0.02" />
+                    <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="1 0.5 0 1" mesh="clip2R" />
+                    <geom type="mesh" rgba="1 0.5 0 1" mesh="clip2R" contype="0" conaffinity="0" />
+                    <geom name="arm2_clipR_moving_grip_pad" type="box" pos="0.0192 0.00384 0.0144" size="0.0096 0.0288 0.0192" rgba="0.02 0.92 1 1" contype="1" conaffinity="1" friction="1.4 0.15 0.10" />
+                  </body>
+                  <site name="arm2_grip_site" pos="0 0 0.1584" size="0.01728" rgba="0.05 0.8 1 1" />
+                  <site name="arm2_topdown_site" pos="0 0 0.0864" size="0.00576" rgba="0.05 0.8 1 0" />
+                  <camera name="arm2_wrist_camera" pos="0.0384 -0.0096 0.11328" xyaxes="1 0 0 0 1 0" fovy="55" />
+                  <geom name="arm2_wrist_camera_body" type="box" pos="0.0384 -0.0096 0.10752" size="0.01344 0.0096 0.0096" rgba="0.04 0.06 0.07 1" contype="0" conaffinity="0" />
+                  <geom name="arm2_wrist_camera_lens" type="sphere" pos="0.0384 -0.0096 0.09216" size="0.00576" rgba="0.0 0.1 0.16 1" contype="0" conaffinity="0" />
+                  <site name="arm2_left_grip_site" pos="-0.03264 0 0.1584" size="0.00576" rgba="0.05 0.8 1 0" />
+                  <site name="arm2_right_grip_site" pos="0.03264 0 0.1584" size="0.00576" rgba="0.05 0.8 1 0" />
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="arm4_link1" pos="-0.10512 0 0.0672" quat="-0.500004 0.499998 0.5 -0.499998">
+        <inertial pos="0 0 0" quat="0.707107 0.707107 0 0" mass="0.301" diaginertia="0.0002 0.0002 0.00018" />
+        <joint name="arm4_joint1" pos="0 0 0" axis="0 0 -1" range="-3.14 3.14" actuatorfrcrange="-100 100" damping="2" armature="0.01" frictionloss="0.02" />
+        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.85 0.85 0.85 1" mesh="arm4_link1" />
+        <geom type="mesh" rgba="0.85 0.85 0.85 1" mesh="arm4_link1" contype="0" conaffinity="0" />
+        <body name="arm4_link2" pos="0.0264 0 0.11472" quat="0.503365 0.49661 0.503369 0.49661">
+          <inertial pos="0 0 0" quat="0.5 0.5 -0.5 0.5" mass="0.216" diaginertia="0.0002 0.00018 0.00016" />
+          <joint name="arm4_joint2" pos="0 0 0" axis="0 0 -1" range="-3.14 3.14" actuatorfrcrange="-100 100" damping="2" armature="0.01" frictionloss="0.02" />
+          <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.85 0.85 0.85 1" mesh="arm4_link2" />
+          <geom type="mesh" rgba="0.85 0.85 0.85 1" mesh="arm4_link2" contype="0" conaffinity="0" />
+          <body name="arm4_link3" pos="0.000635654 0.0470362 -0.02856" quat="0.499997 -0.500001 -0.499999 -0.500003">
+            <inertial pos="0 0 0" quat="0.5 0.5 -0.5 0.5" mass="0.316" diaginertia="0.00022 0.0002 0.00018" />
+            <joint name="arm4_joint3" pos="0 0 0" axis="0 0 -1" range="-3.14 3.14" actuatorfrcrange="-100 100" damping="2" armature="0.01" frictionloss="0.02" />
+            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.85 0.85 0.85 1" mesh="arm4_link3" />
+            <geom type="mesh" rgba="0.85 0.85 0.85 1" mesh="arm4_link3" contype="0" conaffinity="0" />
+            <body name="arm4_link4" pos="-0.0264 0 0.11664" quat="0.499998 0.5 0.500002 0.5">
+              <inertial pos="0 0 0" quat="0.5 0.5 -0.5 0.5" mass="0.366" diaginertia="0.00029 0.00025 0.00024" />
+              <joint name="arm4_joint4" pos="0 0 0" axis="0 0 -1" range="-3.14 3.14" actuatorfrcrange="-100 100" damping="2" armature="0.01" frictionloss="0.02" />
+              <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.85 0.85 0.85 1" mesh="arm4_link4" />
+              <geom type="mesh" rgba="0.85 0.85 0.85 1" mesh="arm4_link4" contype="0" conaffinity="0" />
+              <body name="arm4_link5" pos="0 0.09504 0.00216">
+                <inertial pos="0 0 0" quat="0.5 0.5 -0.5 0.5" mass="0.207" diaginertia="0.0002 0.00019 0.00016" />
+                <joint name="arm4_joint5" pos="0 0 0" axis="0 0 -1" range="-3.14 3.14" actuatorfrcrange="-100 100" damping="2" armature="0.01" frictionloss="0.02" />
+                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.85 0.85 0.85 1" mesh="arm4_link5" />
+                <geom type="mesh" rgba="0.85 0.85 0.85 1" mesh="arm4_link5" contype="0" conaffinity="0" />
+                <body name="arm4_link6" pos="0 0.04512 0.02856" quat="0.49995 -0.500052 -0.499948 -0.50005">
+                  <inertial pos="0.0447382 -3.55134e-05 0.00283508" quat="0.000279245 0.68878 -0.000263511 0.72497" mass="0.518" diaginertia="0.000980873 0.000861326 0.000250453" />
+                  <joint name="arm4_joint6" pos="0 0 0" axis="0 0 -1" range="-3.14 3.14" actuatorfrcrange="-100 100" damping="2" armature="0.01" frictionloss="0.02" />
+                  <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.85 0.85 0.85 1" mesh="arm4_link6" />
+                  <geom type="mesh" rgba="0.85 0.85 0.85 1" mesh="arm4_link6" contype="0" conaffinity="0" />
+                  <geom pos="0.00431933 5.41056e-05 0.06816" quat="-3.67321e-06 0 0 1" type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="1 0.5 0 1" mesh="clip4_base" />
+                  <geom pos="0.00431933 5.41056e-05 0.06816" quat="-3.67321e-06 0 0 1" type="mesh" rgba="1 0.5 0 1" mesh="clip4_base" contype="0" conaffinity="0" />
+                  <body name="clip4L" pos="0.0130168 0.0121261 0.154848" quat="-3.67321e-06 0 0 1">
+                    <inertial pos="0 0 0" quat="0.707107 0 0 0.707107" mass="0.023" diaginertia="5e-06 3e-06 3e-06" />
+                    <joint name="clip4_L" pos="0 0 0" axis="-1 0 0" type="slide" range="0 0.0192" actuatorfrcrange="-10 10" damping="2" armature="0.01" frictionloss="0.02" />
+                    <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="1 0.5 0 1" mesh="clip4L" />
+                    <geom type="mesh" rgba="1 0.5 0 1" mesh="clip4L" contype="0" conaffinity="0" />
+                    <geom name="arm4_clipL_moving_grip_pad" type="box" pos="0.0192 0.00384 0.0144" size="0.0096 0.0288 0.0192" rgba="0.02 0.92 1 1" contype="1" conaffinity="1" friction="1.4 0.15 0.10" />
+                  </body>
+                  <body name="clip4R" pos="-0.00418619 -0.012018 0.154848" quat="-1 0 0 -7.34641e-06">
+                    <inertial pos="0 0 0" quat="0.707107 0 0 0.707107" mass="0.023" diaginertia="5e-06 3e-06 3e-06" />
+                    <joint name="clip4_R" pos="0 0 0" axis="-1 0 0" type="slide" range="0 0.0192" actuatorfrcrange="-10 10" damping="2" armature="0.01" frictionloss="0.02" />
+                    <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="1 0.5 0 1" mesh="clip4R" />
+                    <geom type="mesh" rgba="1 0.5 0 1" mesh="clip4R" contype="0" conaffinity="0" />
+                    <geom name="arm4_clipR_moving_grip_pad" type="box" pos="0.0192 0.00384 0.0144" size="0.0096 0.0288 0.0192" rgba="0.02 0.92 1 1" contype="1" conaffinity="1" friction="1.4 0.15 0.10" />
+                  </body>
+                  <site name="arm4_grip_site" pos="0 0 0.1584" size="0.01728" rgba="0.05 0.8 1 1" />
+                  <site name="arm4_topdown_site" pos="0 0 0.0864" size="0.00576" rgba="0.05 0.8 1 0" />
+                  <camera name="arm4_wrist_camera" pos="0.0384 -0.0096 0.11328" xyaxes="1 0 0 0 1 0" fovy="55" />
+                  <geom name="arm4_wrist_camera_body" type="box" pos="0.0384 -0.0096 0.10752" size="0.01344 0.0096 0.0096" rgba="0.04 0.06 0.07 1" contype="0" conaffinity="0" />
+                  <geom name="arm4_wrist_camera_lens" type="sphere" pos="0.0384 -0.0096 0.09216" size="0.00576" rgba="0.0 0.1 0.16 1" contype="0" conaffinity="0" />
+                  <site name="arm4_left_grip_site" pos="-0.03264 0 0.1584" size="0.00576" rgba="0.05 0.8 1 0" />
+                  <site name="arm4_right_grip_site" pos="0.03264 0 0.1584" size="0.00576" rgba="0.05 0.8 1 0" />
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <geom name="robot_platform_contact_pad" type="box" pos="0 0 -0.0576" size="0.096 0.096 0.01152" rgba="0.04 0.04 0.045 0.55" contype="0" conaffinity="0" />
+    </body>
+    <body name="carried_frame" pos="1.43 1.45 0.03" quat="1 0 0 0">
+      <freejoint name="carried_frame_free" />
+      <inertial pos="0 0 0" mass="4.5" diaginertia="0.12 0.12 0.12" />
+      <geom name="carried_stewart_base_plate" type="cylinder" pos="0 0 0.006875" size="0.09375 0.00375" material="stewart_yellow" contype="0" conaffinity="0" friction="1.2 0.10 0.08" />
+      <geom name="carried_stewart_top_plate" type="cylinder" pos="0 0 0.168125" size="0.06 0.00375" material="stewart_yellow" contype="0" conaffinity="0" />
+      <geom name="carried_stewart_leg_1" type="capsule" fromto="0.09375 0 0.01125 0.0529769 0.0281683 0.163125" size="0.00325" rgba="0.72 0.76 0.78 1" contype="0" conaffinity="0" friction="1.5 0.12 0.08" />
+      <geom name="carried_stewart_joint_base_1" type="sphere" pos="0.09375 0 0.01125" size="0.005625" material="stewart_yellow" contype="0" conaffinity="0" />
+      <geom name="carried_stewart_joint_top_1" type="sphere" pos="0.0529769 0.0281683 0.163125" size="0.005" material="stewart_yellow" contype="0" conaffinity="0" />
+      <geom name="carried_stewart_leg_2" type="capsule" fromto="0.046875 0.0811899 0.01125 0.0508829 0.0317952 0.163125" size="0.00325" rgba="0.72 0.76 0.78 1" contype="0" conaffinity="0" friction="1.5 0.12 0.08" />
+      <geom name="carried_stewart_joint_base_2" type="sphere" pos="0.046875 0.0811899 0.01125" size="0.005625" material="stewart_yellow" contype="0" conaffinity="0" />
+      <geom name="carried_stewart_joint_top_2" type="sphere" pos="0.0508829 0.0317952 0.163125" size="0.005" material="stewart_yellow" contype="0" conaffinity="0" />
+      <geom name="carried_stewart_leg_3" type="capsule" fromto="-0.046875 0.0811899 0.01125 -0.0508829 0.0317952 0.163125" size="0.00325" rgba="0.72 0.76 0.78 1" contype="0" conaffinity="0" friction="1.5 0.12 0.08" />
+      <geom name="carried_stewart_joint_base_3" type="sphere" pos="-0.046875 0.0811899 0.01125" size="0.005625" material="stewart_yellow" contype="0" conaffinity="0" />
+      <geom name="carried_stewart_joint_top_3" type="sphere" pos="-0.0508829 0.0317952 0.163125" size="0.005" material="stewart_yellow" contype="0" conaffinity="0" />
+      <geom name="carried_stewart_leg_4" type="capsule" fromto="-0.09375 1.14811e-17 0.01125 -0.0529769 0.0281683 0.163125" size="0.00325" rgba="0.72 0.76 0.78 1" contype="0" conaffinity="0" friction="1.5 0.12 0.08" />
+      <geom name="carried_stewart_joint_base_4" type="sphere" pos="-0.09375 1.14811e-17 0.01125" size="0.005625" material="stewart_yellow" contype="0" conaffinity="0" />
+      <geom name="carried_stewart_joint_top_4" type="sphere" pos="-0.0529769 0.0281683 0.163125" size="0.005" material="stewart_yellow" contype="0" conaffinity="0" />
+      <geom name="carried_stewart_leg_5" type="capsule" fromto="-0.046875 -0.0811899 0.01125 -0.00209397 -0.0599634 0.163125" size="0.00325" rgba="0.72 0.76 0.78 1" contype="0" conaffinity="0" friction="1.5 0.12 0.08" />
+      <geom name="carried_stewart_joint_base_5" type="sphere" pos="-0.046875 -0.0811899 0.01125" size="0.005625" material="stewart_yellow" contype="0" conaffinity="0" />
+      <geom name="carried_stewart_joint_top_5" type="sphere" pos="-0.00209397 -0.0599634 0.163125" size="0.005" material="stewart_yellow" contype="0" conaffinity="0" />
+      <geom name="carried_stewart_leg_6" type="capsule" fromto="0.046875 -0.0811899 0.01125 0.00209397 -0.0599634 0.163125" size="0.00325" rgba="0.72 0.76 0.78 1" contype="0" conaffinity="0" friction="1.5 0.12 0.08" />
+      <geom name="carried_stewart_joint_base_6" type="sphere" pos="0.046875 -0.0811899 0.01125" size="0.005625" material="stewart_yellow" contype="0" conaffinity="0" />
+      <geom name="carried_stewart_joint_top_6" type="sphere" pos="0.00209397 -0.0599634 0.163125" size="0.005" material="stewart_yellow" contype="0" conaffinity="0" />
+      <site name="carried_frame_grasp_upper" pos="0.0486785 0.0589623 0.0795937" size="0.001" rgba="0 0 0 0" />
+      <site name="carried_frame_grasp_lower" pos="0.0486785 0.0589623 0.0795937" size="0.001" rgba="0 0 0 0" />
+      <site name="carried_frame_grasp_center" pos="0 0 0.0795937" size="0.001" rgba="0 0 0 0" />
+      <body name="carried_fiducial" pos="0.009375 0.005625 0.172375">
+        <geom name="carried_fiducial_plate" type="box" pos="0 0 0" size="0.0075 0.0075 0.0005" material="fiducial_white" contype="0" conaffinity="0" />
+        <geom name="carried_fiducial_corner_a" type="box" pos="-0.004 -0.004 0.00075" size="0.0015 0.0015 0.000375" material="fiducial_black" contype="0" conaffinity="0" />
+        <geom name="carried_fiducial_corner_b" type="box" pos="0.004 -0.004 0.00075" size="0.0015 0.0015 0.000375" material="fiducial_black" contype="0" conaffinity="0" />
+        <geom name="carried_fiducial_corner_c" type="box" pos="-0.004 0.004 0.00075" size="0.0015 0.0015 0.000375" material="fiducial_black" contype="0" conaffinity="0" />
+        <geom name="carried_fiducial_center" type="box" pos="0.001 0.001 0.000875" size="0.00225 0.00225 0.000375" material="fiducial_black" contype="0" conaffinity="0" />
+        <site name="carried_frame_fiducial_site" pos="0 0 0.00125" size="0.0015" rgba="1 1 1 1" />
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="arm2_joint1_pos" joint="arm2_joint1" kp="650" ctrllimited="true" ctrlrange="-3.14 3.14" />
+    <position name="arm2_joint2_pos" joint="arm2_joint2" kp="650" ctrllimited="true" ctrlrange="-3.14 3.14" />
+    <position name="arm2_joint3_pos" joint="arm2_joint3" kp="650" ctrllimited="true" ctrlrange="-3.14 3.14" />
+    <position name="arm2_joint4_pos" joint="arm2_joint4" kp="650" ctrllimited="true" ctrlrange="-3.14 3.14" />
+    <position name="arm2_joint5_pos" joint="arm2_joint5" kp="650" ctrllimited="true" ctrlrange="-3.14 3.14" />
+    <position name="arm2_joint6_pos" joint="arm2_joint6" kp="650" ctrllimited="true" ctrlrange="-3.14 3.14" />
+    <position name="clip2_L_pos" joint="clip2_L" kp="420" ctrllimited="true" ctrlrange="0 0.0192" />
+    <position name="clip2_R_pos" joint="clip2_R" kp="420" ctrllimited="true" ctrlrange="0 0.0192" />
+    <position name="arm4_joint1_pos" joint="arm4_joint1" kp="650" ctrllimited="true" ctrlrange="-3.14 3.14" />
+    <position name="arm4_joint2_pos" joint="arm4_joint2" kp="650" ctrllimited="true" ctrlrange="-3.14 3.14" />
+    <position name="arm4_joint3_pos" joint="arm4_joint3" kp="650" ctrllimited="true" ctrlrange="-3.14 3.14" />
+    <position name="arm4_joint4_pos" joint="arm4_joint4" kp="650" ctrllimited="true" ctrlrange="-3.14 3.14" />
+    <position name="arm4_joint5_pos" joint="arm4_joint5" kp="650" ctrllimited="true" ctrlrange="-3.14 3.14" />
+    <position name="arm4_joint6_pos" joint="arm4_joint6" kp="650" ctrllimited="true" ctrlrange="-3.14 3.14" />
+    <position name="clip4_L_pos" joint="clip4_L" kp="420" ctrllimited="true" ctrlrange="0 0.0192" />
+    <position name="clip4_R_pos" joint="clip4_R" kp="420" ctrllimited="true" ctrlrange="0 0.0192" />
+  </actuator>
+  <custom>
+    <numeric name="frame_half_x_half_depth_half_y" data="0.362841 0.132 0.404684" size="3" />
+    <numeric name="platform_z_top" data="0.167 0.299" size="2" />
+    <numeric name="dock_edges_xz" data="0.0280213 -0.345535 0.285232 -0.197035 -0.285284 0.197126 -0.0280698 0.345619" size="8" />
+    <numeric name="dock_final_xy" data="0.313303 0.542657" size="2" />
+    <numeric name="assembly_step_final_offset_xy" data="0 0" size="2" />
+    <numeric name="robot_base_xy_yaw_for_step" data="1.09 1.09 25" size="3" />
+    <numeric name="stewart_station_xyz_scale" data="1.55 1.55 0 0.125" size="4" />
+    <numeric name="world_T_handeye_camera" data="0.820127 -0.357726 0.446569 0.76 0.572182 0.512741 -0.640082 -0.52 -0 0.780467 0.625197 1.18 0 0 0 1" size="16" />
+    <numeric name="fiducial_local_offset" data="0.045 0.118 0.06" size="3" />
+  </custom>
+</mujoco>

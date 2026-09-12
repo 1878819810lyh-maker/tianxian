@@ -67,7 +67,9 @@ Stewart 资源包括：
 - `Stewart_URDF_one_third/stewart_platform_fixed_one_third.urdf`：当前使用的固定整体 URDF，尺寸为原 CAD 的三分之一，底面原点保持 `Z=0`。
 - `Stewart_URDF_one_third/meshes/stewart_platform.stl`：当前 URDF 引用的 SolidWorks 总装 STL。
 
-新旧文件夹中的 STL 哈希相同，几何仍是约 `1.50 m x 1.50 m x 1.36 m`、`978840` 个三角面的原始 CAD 网格；新尺寸由 one-third URDF 的 `0.000333333...` mesh scale 和 `Z=-0.425 m` origin 给出，运行尺寸约为 `0.50 m x 0.50 m x 0.453 m`。MuJoCo 单个 STL mesh 有面数上限，因此默认仍使用与新 URDF 尺寸、底面原点和支链布局一致的低面数代理模型，默认尺度严格为 `1/3`。标定码、原有支链抓取点和架顶放置高度都由该尺度统一计算，没有另建中心杆或改变装配流程。
+新旧文件夹中的 STL 哈希相同，几何仍是约 `1.50 m x 1.50 m x 1.36 m`、`978840` 个三角面的原始 CAD 网格；one-third URDF 本身使用 `0.000333333...` mesh scale 和 `Z=-0.425 m` origin。当前 Demo 为匹配机械架中心区域，运行默认尺度进一步设为相对原始 CAD 的 `0.1`，运行外形约为 `0.150 m x 0.150 m x 0.136 m`。MuJoCo 默认使用按该运行尺度生成的低面数代理模型，标定码、原有支链抓取点和架顶放置高度也统一随 `--stewart-scale` 计算，没有另建中心杆或改变装配流程。
+
+这次尺寸调整只作用于 Stewart：六边机械架仍使用 `FRAME_SCALE = 0.22`，双臂机器人仍使用 `ROBOT_SCALE = 0.96`，两者没有随 `--stewart-scale` 缩放。
 
 现有六边体文件来自 `backframe_full_project/meshes/beijia_*`，工程语义上更适合作为“背架/支撑架模块”解释。Stewart 平台可以理解为背架与天线之间的姿态调整平台。当前新增功能包含两部分：多架子 demo 中可选执行“机械架 -> Stewart”交替组合装配，以及单独的 Stewart 平台本体单臂抓取 demo。
 
@@ -213,16 +215,18 @@ WARNING: 未进入机械臂工作空间，机械臂未到位
 机械架 1 -> Stewart 1 -> 机械架 2 -> Stewart 2 -> 机械架 3 -> Stewart 3
 ```
 
-每个平台的目标 `x/y` 直接取它前一个已装机械架的实际中心，目标高度取该机械架顶面高度，yaw 与该机械架一致。因此 `single_mother` 是三个“机械架 + 平台”组合单元装到同一母架的三个接口；`chain` 是机械架继续前后串接，每个已接机械架顶面再安装自己的平台。平台步骤强制使用 `single_auto`：固定相机和平台偏心 AprilTag 估计来料位姿，自动选择左/右臂，夹爪接近并闭合 Stewart 模型原有的第 4 根支链杆；只有原有杆件进入夹爪闭合区后才启用 MuJoCo 抓持约束。平台运输刚体保留 `x/y/z/yaw` 四个自由度，暂不模拟 Stewart 内部六自由度运动，并在架顶中心稳定后再张开夹爪、解除约束。这个抓取扩展只增加不可见的位姿参考 site 和碰撞属性，不向 Stewart 增加中心杆、夹持色带或其他可见结构。
+每个平台的目标 `x/y` 直接取它前一个已装机械架的实际中心，目标高度取该机械架顶面高度，yaw 与该机械架一致。因此 `single_mother` 是三个“机械架 + 平台”组合单元装到同一母架的三个接口；`chain` 是机械架继续前后串接，每个已接机械架顶面再安装自己的平台。平台步骤强制使用 `single_auto`：固定相机和平台偏心 AprilTag 估计来料位姿，自动比较左/右臂的 IK 误差和 MuJoCo 几何净空，夹爪接近并闭合 Stewart 模型的一根预设近侧原有支链杆；只有原有杆件进入夹爪闭合区后才启用 MuJoCo 抓持约束。平台运输刚体保留 `x/y/z/yaw` 四个自由度，暂不模拟 Stewart 内部六自由度运动，并在架顶中心稳定后再张开夹爪、解除约束。这个抓取扩展只增加不可见的位姿参考 site 和碰撞属性，不向 Stewart 增加中心杆、夹持色带或其他可见结构。
 三个 Stewart 在供料盘上使用统一的抓取 yaw，不再把最终安装的 `0/+60/-60 deg` 方向提前带到供料位；夹爪锁定原有支链后，平台才在搬运段平滑转到对应目标 yaw。如果未锁定，本体和手臂保持在抓取位重试，不会继续空跑搬运动画。Stewart 标定码与平台共用刚体父节点和显隐状态：平台尚未进入当前工序时标定码不会单独漂浮，进入工序后随平台一起运动。架顶承托碰撞面始终不可见，供料盘不再显示黄色顺序调试小球。两种拓扑都会把 Stewart 托盘整体布置到当前装配包络外；每个平台再根据目标接口方向，以原有支链真实抓取点为基准反算机械臂供料站位，避免机械臂从已装架子背后穿过。
 
-`base` 和随机模式都适用于这六工步组合装配。加 `--base` 时，机械架和 Stewart 使用固定基准来料偏移；不加时，六个工步各自独立采样 `x/y/z` 来料偏移，并分别经过固定相机手眼估计、residual policy 和 PBVS 修正。机械架保留命令行配置的大范围 XYZ 随机值；Stewart 受供料托盘约束，XY 使用同一随机范围，Z 限制在 `+/-0.025 m`，避免平台被采样到托盘或地面以下。随机采样只影响供料抓取位姿，不改写装配几何关系：每个 Stewart 的目标始终由紧邻前一步机械架的最终位姿计算，`chain` 中后一个机械架也始终从前一个已装架子更新父级接口。可用 `--vision-seed <N>` 复现某次随机试验。
+夹爪在闭合过程中持续检查到原有支链的实际距离，进入 `0.035 m` 闭合区就建立真实 MuJoCo 约束，不再等到夹爪完全闭合后错过最佳接触时刻。平台在托盘抓取段和架顶放置段都启用刚性接触；最终下放段抑制自由平台残余速度，避免平台下冲后弹回造成视觉跳动和瞬时穿模。
+
+`base` 和随机模式都适用于这六工步组合装配。加 `--base` 时，机械架和 Stewart 使用固定基准来料偏移；不加时，三个机械架分别独立采样 XYZ 来料偏移，三个 Stewart 分别独立采样 XY 来料偏移，并经过固定相机手眼估计、residual policy 和 PBVS 修正。Stewart 底面高度由固定供料托盘支撑面决定，不随机 Z，避免平台悬空或嵌入托盘。随机采样只影响供料抓取位姿，不改写装配几何关系：每个 Stewart 的目标始终由紧邻前一步机械架的最终位姿计算，`chain` 中后一个机械架也始终从前一个已装架子更新父级接口。可用 `--vision-seed <N>` 复现某次随机试验。
 
 待装架子队列采用托盘式放料区：每个架子有独立槽位、挡边和顺序标记；当前被抓架子由可运动的 `carried_frame` 表示。动画里每一步都有四段：供料区抓取、悬吊平移、接口对准、插接释放。装配位统一用 SE(2) 位姿 `(x, y, yaw)` 表示：目标接口边、子架子插接边、可视化目标架、接口标记和 CSV 端点误差全部使用同一套正六边体几何公式。机器人本体的装配站位会沿接口外法线留出 stand-off，避免悬吊本体压到母架或子架中心。
 
 机械架-only 模式仍保持原参数语义：默认按原来的直线平移，加 `--rrt-connect` 才启用 2D RRT-Connect，加 `--shortcut` 再做贪心平滑和随机两点直连。组合装配加 `--include-stewart` 后，为防止已装平台被后续工序穿过，安全规划会强制生效：悬吊基座按母架、已装机械架和当前拓扑构造 RRT 路径；跨工序回程使用覆盖展开手臂的加大安全包络；被夹持机械架还会单独规划中心轨迹，先绕到接口外侧预装点再受控对接。工序切换采用“保持当前构型垂直抬升 -> 高位连续收臂 -> 高位沿 RRT 路径平移 -> 供料点上方下降”，不会在原高度把伸展机械臂直接横扫过已装组件。
 
-RRT 起点、终点或搜索失败时程序直接在终端报错，绝不会退回穿障直线。轨迹以 MuJoCo `mj_geomDistance` 做 mesh/primitive 几何距离审计，分别记录整机和搬运工件相对当前可见装配体的最小间隙；最终放置阶段的预期接触单独排除。`--include-stewart` 或显式 `--rrt-connect` 模式下，其他阶段若穿透超过 `1 mm`，程序拒绝输出该轨迹；机械架-only 默认 direct 为兼容旧演示只记录风险值，不启用硬门槛。这里仍不是完整的 12 关节联合 RRT-Connect：机械臂采用连续 IK、分阶段撤离/收拢和精确碰撞门控，悬吊基座与工件中心使用 RRT-Connect。
+RRT 起点、终点或搜索失败时程序直接在终端报错，绝不会退回穿障直线。轨迹以 MuJoCo `mj_geomDistance` 做 mesh/primitive 几何距离审计，分别记录“整机对已装结构”“搬运工件对已装结构”“整机对当前被抓工件”三类最小间隙；抓取时只排除夹指与目标杆件的预期接触，腕部、其他连杆、相邻支链以及释放和下一工序转场仍全部检测。`--include-stewart` 或显式 `--rrt-connect` 模式下，非预期穿透超过 `1 mm` 时程序拒绝输出轨迹；机械架-only 默认 direct 为兼容旧演示只记录风险值，不启用硬门槛。这里仍不是完整的 12 关节联合 RRT-Connect：机械臂采用连续 IK、分阶段撤离/收拢和精确碰撞门控，悬吊基座与工件中心使用 RRT-Connect。
 
 ### 指令速查
 
@@ -482,7 +486,7 @@ assembly_demo/output/multi_frame_assembly/latest/
 
 `multi_frame_summary.json` 里的 `footprint_clearance` 会给出每对子架子的 `center_distance_m / signed_hex_gap_m / hex_clearance_ok`。这里按正六边形 footprint 做分离轴检查，不再使用矩形 AABB，因此正常贴边不会被误判成重叠。
 
-`multi_frame_trajectory.csv` 的 `manipulator_static_frame_clearance_m` 是整机到当前可见装配体的 MuJoCo 精确几何距离，`payload_static_frame_clearance_m` 是搬运阶段工件到当前装配体的精确距离；对应最小值汇总到 `multi_frame_metrics.csv`。正值表示有间隙，零附近表示接触，负值表示穿透。程序允许 `1 mm` 数值容差；`--include-stewart` 或显式 `--rrt-connect` 模式超出后直接报错，不写出伪成功结果，机械架-only 默认 direct 仅保留风险记录；最终插接/放置阶段的预期接触不计入 payload 搬运碰撞。
+`multi_frame_trajectory.csv` 的 `manipulator_static_frame_clearance_m` 是整机到当前可见装配体的精确距离，`payload_static_frame_clearance_m` 是搬运工件到当前装配体的精确距离，`manipulator_active_payload_clearance_m` 是双臂和悬吊本体到当前机械架/Stewart 的精确距离；对应最小值汇总到 `multi_frame_metrics.csv`。正值表示有间隙，零附近表示接触，负值表示穿透。程序允许 `1 mm` 数值容差；`--include-stewart` 或显式 `--rrt-connect` 模式超出后直接报错，不写出伪成功结果，机械架-only 默认 direct 仅保留风险记录。目标夹指与被抓杆件的接触按工序豁免，其余几何和释放后的状态不豁免。
 
 判断是否对准主要看 `final_endpoint_mean_error_m`：机械架行表示两插接端点平均误差，Stewart 行表示平台中心与对应机械架顶面六边形中心的 XY 误差。平台是否真正完成抓持看 `grasp_constraint_succeeded`，闭合前几何验证看 `grasp_validation_error_m`，水平状态可在轨迹里看 `stewart_platform_tilt_deg`。Stewart 放置末段使用实际平台位姿误差闭环修正机械臂末端目标，并在中心位置保持后再释放；最终中心误差大于 `0.040 m` 时程序拒绝输出伪成功结果。`stewart_rod_tilt_deg` 仅作为旧 CSV 兼容别名保留，当前也写入平台整体倾角，不再表示新增杆件。`installed` 阶段夹爪已经释放，所以该阶段夹爪距离变大不代表装配失败。
 
@@ -569,7 +573,7 @@ python3 assembly_demo/run_multi_frame_assembly_demo.py \
 
 Stewart 单臂 demo 仍可独立运行；组合装配使用同一平台供料位重复供料。机械臂抓取代理模型原有的一根斜支链，不夹圆盘边缘，也不向平台增加中心杆、色带或夹持球。夹爪尚未到达原有支链时，平台不会提前跟随。
 
-Stewart 默认使用低面数代理模型，因为当前 `Stewart_URDF_one_third/meshes/stewart_platform.stl` 仍是约 97.9 万三角面的完整 CAD STL，超过 MuJoCo 单个 STL mesh 的面数限制。因此 viewer 里的 Stewart 是按 one-third URDF 的 `0.50 m x 0.50 m x 0.453 m` 尺寸、底面原点和支链布局重建的仿真模型，不是高面数 STL 的直接渲染。`--stewart-use-cad-mesh` 仅为后续轻量网格接入保留，当前 STL 必须先减面并重新核对碰撞体。
+Stewart 默认使用低面数代理模型，因为当前 `Stewart_URDF_one_third/meshes/stewart_platform.stl` 仍是约 97.9 万三角面的完整 CAD STL，超过 MuJoCo 单个 STL mesh 的面数限制。因此 viewer 里的 Stewart 是按当前默认 `0.1` 运行尺度重建的约 `0.150 m x 0.150 m x 0.136 m` 仿真模型，不是高面数 STL 的直接渲染。`--stewart-use-cad-mesh` 仅为后续轻量网格接入保留，当前 STL 必须先减面并重新核对碰撞体。
 
 如果只想单独对某一个机械架子接口做开环/闭环对比，用原来的对比脚本加 `--assembly-step`：
 

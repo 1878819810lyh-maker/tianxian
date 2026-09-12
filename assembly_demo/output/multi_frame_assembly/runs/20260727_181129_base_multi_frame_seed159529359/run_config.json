@@ -1,0 +1,19 @@
+{
+  "run_id": "20260727_181129_base_multi_frame_seed159529359",
+  "run_directory": "/home/lyh/my_project/my_project/assembly_demo/output/multi_frame_assembly/runs/20260727_181129_base_multi_frame_seed159529359",
+  "run_mode": "base",
+  "steps": [
+    "upper_left_frame",
+    "center_frame",
+    "lower_right_frame"
+  ],
+  "vision_seed": 159529359,
+  "control_mode": "perception_rl",
+  "policy_type": "linear",
+  "policy_path": "/home/lyh/my_project/my_project/assembly_demo/output/policies/ppo_best_policy.npz",
+  "grasp_mode": "single_auto",
+  "camera": "frame_sequence_view",
+  "record_video": false,
+  "viewer": true,
+  "robot_base_note": "The traction system is assumed to place robot_on_platform near each target interface before grasp."
+}

@@ -1,0 +1,112 @@
+{
+  "operation": "insert",
+  "control_mode": "open_loop",
+  "duration_s": 8.0,
+  "fps": 60,
+  "frames": 480,
+  "scene": "/home/lyh/my_project/my_project/assembly_demo/hex_frame_assembly_scene.xml",
+  "camera": "assembly_overview",
+  "perception": null,
+  "phase_events": [
+    {
+      "phase": "pregrasp",
+      "time_s": 0.0,
+      "frame": 0
+    },
+    {
+      "phase": "contact_rod",
+      "time_s": 1.286013,
+      "frame": 77
+    },
+    {
+      "phase": "close_grippers",
+      "time_s": 2.004175,
+      "frame": 120
+    },
+    {
+      "phase": "lift",
+      "time_s": 2.572025,
+      "frame": 154
+    },
+    {
+      "phase": "align",
+      "time_s": 3.524008,
+      "frame": 211
+    },
+    {
+      "phase": "approach_install",
+      "time_s": 5.294363,
+      "frame": 317
+    },
+    {
+      "phase": "insert",
+      "time_s": 6.096033,
+      "frame": 365
+    },
+    {
+      "phase": "release",
+      "time_s": 6.730689,
+      "frame": 403
+    },
+    {
+      "phase": "retract",
+      "time_s": 7.365344,
+      "frame": 441
+    }
+  ],
+  "final_row": {
+    "frame": 479,
+    "time_s": 8.0,
+    "phase": "retract",
+    "carried_x_m": 0.313303,
+    "carried_y_m": 0.542657,
+    "carried_z_m": 0.167,
+    "endpoint_a_xy_error_m": 4.614108798066784e-06,
+    "endpoint_b_xy_error_m": 3.231098884244763e-06,
+    "distance_to_install_pose_m": 0.0,
+    "control_mode": "open_loop",
+    "true_pickup_offset_x_m": -0.09852002551119338,
+    "true_pickup_offset_y_m": -0.048404509516001115,
+    "true_pickup_offset_z_m": 0.04479867322659087,
+    "estimated_pickup_offset_x_m": 0.0,
+    "estimated_pickup_offset_y_m": 0.0,
+    "estimated_pickup_offset_z_m": 0.0,
+    "active_estimated_pickup_offset_x_m": 0.0,
+    "active_estimated_pickup_offset_y_m": 0.0,
+    "active_estimated_pickup_offset_z_m": 0.0,
+    "active_bias_scale": 0.0,
+    "pbvs_blend": 1.0,
+    "arm2_to_upper_rod_m": 0.04651266835734251,
+    "arm4_to_lower_rod_m": 0.046512603505765554,
+    "arm2_grip_x_m": 0.29927320955408615,
+    "arm2_grip_y_m": 0.33878816970855263,
+    "arm2_grip_z_m": 0.3502901018971664,
+    "arm4_grip_x_m": 0.14163694814099567,
+    "arm4_grip_y_m": 0.4285569544809883,
+    "arm4_grip_z_m": 0.3502892628755948,
+    "q_arm2_joint1": 0.7584733238811272,
+    "q_arm2_joint2": -2.276474429384964,
+    "q_arm2_joint3": -1.8911934484720814,
+    "q_arm2_joint4": 0.38477120025022343,
+    "q_arm2_joint5": 1.8179021516641518,
+    "q_arm2_joint6": -0.1374308446019465,
+    "q_clip2_L": 0.0192,
+    "q_clip2_R": 0.0192,
+    "q_arm4_joint1": -0.72440785225217,
+    "q_arm4_joint2": -2.2780617370751846,
+    "q_arm4_joint3": -1.227667616734296,
+    "q_arm4_joint4": -0.45797782803896625,
+    "q_arm4_joint5": -1.7729650094669434,
+    "q_arm4_joint6": 0.13182506442589606,
+    "q_clip4_L": 0.0192,
+    "q_clip4_R": 0.0192
+  },
+  "notes": {
+    "control": "Open-loop kinematic carried frame with per-frame dual-arm inverse kinematics.",
+    "primary_grippers": [
+      "arm2",
+      "arm4"
+    ],
+    "units": "SI: metres, seconds, radians."
+  }
+}

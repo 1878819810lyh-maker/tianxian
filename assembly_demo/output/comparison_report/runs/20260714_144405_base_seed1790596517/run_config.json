@@ -1,0 +1,28 @@
+{
+  "run_id": "20260714_144405_base_seed1790596517",
+  "run_directory": "/home/lyh/my_project/my_project/assembly_demo/output/comparison_report/runs/20260714_144405_base_seed1790596517",
+  "run_mode": "base",
+  "part_offset_xyz_m": [
+    0.026,
+    -0.018,
+    0.0
+  ],
+  "vision_seed": 1790596517,
+  "pbvs_steps": 5,
+  "policy_type": "ppo",
+  "policy_path": "/home/lyh/my_project/my_project/assembly_demo/output/policies/ppo_residual_policy.npz",
+  "requested_ppo_epochs": 8,
+  "ppo_epochs": 8,
+  "continue_policy": false,
+  "show_ppo_training": false,
+  "record_ppo_training": false,
+  "ppo_training_rollouts": [],
+  "grasp_mode": "single_auto",
+  "camera": "assembly_overview",
+  "width": 854,
+  "height": 480,
+  "record_video": false,
+  "viewer_mode": "both",
+  "show_unreachable_viewer": false,
+  "ik_reachability_note": "status is computed from grasp-target inverse-kinematics residual, not from contact error"
+}

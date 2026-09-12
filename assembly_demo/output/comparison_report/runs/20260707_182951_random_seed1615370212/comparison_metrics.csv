@@ -1,0 +1,3 @@
+mode,contact_mean_grip_error_m,contact_min_grip_error_m,contact_max_grip_error_m,grasp_mean_grip_error_m,final_endpoint_mean_error_m,final_distance_to_install_pose_m,true_pickup_offset_norm_m,rl_residual_norm_m,pbvs_correction_norm_m,reachability_status
+open_loop,0.24251915694711618,0.22297278800039544,0.2506580452528534,0.22579244633808002,3.922603841155774e-06,0.0,0.25020451624391193,,,ok
+perception_rl,0.01709309906897989,0.0035819944870351334,0.05266423902235176,0.05099775552367598,3.922603841155774e-06,0.0,0.25020451624391193,0.0009297242435938738,0.2503154530389428,ok

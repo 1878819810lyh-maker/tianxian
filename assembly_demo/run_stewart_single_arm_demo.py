@@ -32,7 +32,7 @@ def main() -> None:
     parser.add_argument("--part-offset-z", type=float, help="Manual Z offset; only used together with --part-offset-x/y.")
     parser.add_argument("--random-offset-range", type=float, default=0.16)
     parser.add_argument("--random-offset-z-range", type=float, default=0.080)
-    parser.add_argument("--stewart-scale", type=float, default=1.0 / 3.0)
+    parser.add_argument("--stewart-scale", type=float, default=demo.STEWART_DEFAULT_SCALE)
     parser.add_argument("--stewart-use-cad-mesh", action="store_true", help="Try to load the Stewart STL directly; it must be decimated below MuJoCo's face limit.")
     parser.add_argument("--camera", choices=["stewart_single_arm_view", "stewart_station_view", "assembly_overview", "frame_sequence_view"], default="stewart_single_arm_view")
     parser.add_argument("--fixed-camera", action="store_true", default=True)

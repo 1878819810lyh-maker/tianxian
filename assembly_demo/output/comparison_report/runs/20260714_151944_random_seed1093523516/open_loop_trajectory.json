@@ -1,0 +1,146 @@
+{
+  "operation": "insert",
+  "control_mode": "open_loop",
+  "grasp_mode": "dual",
+  "selected_single_arm": "",
+  "duration_s": 8.0,
+  "fps": 60,
+  "frames": 480,
+  "scene": "/home/lyh/my_project/my_project/assembly_demo/hex_frame_assembly_scene.xml",
+  "camera": "assembly_overview",
+  "ik_reachability": {
+    "status": "ok",
+    "grasp_mode": "dual",
+    "selected_single_arm": "",
+    "max_ik_error_m": 0.00226499731593415,
+    "limit_m": 0.08,
+    "samples": [
+      {
+        "status": "ok",
+        "grasp_mode": "dual",
+        "selected_single_arm": "",
+        "arm2_ik_error_m": 0.0020411048330426806,
+        "arm4_ik_error_m": 0.0020888167290679964,
+        "max_ik_error_m": 0.0020888167290679964,
+        "limit_m": 0.08,
+        "time_s": 2.12
+      },
+      {
+        "status": "ok",
+        "grasp_mode": "dual",
+        "selected_single_arm": "",
+        "arm2_ik_error_m": 0.00226499731593415,
+        "arm4_ik_error_m": 0.002242065175960125,
+        "max_ik_error_m": 0.00226499731593415,
+        "limit_m": 0.08,
+        "time_s": 2.56
+      }
+    ]
+  },
+  "perception": null,
+  "phase_events": [
+    {
+      "phase": "pregrasp",
+      "time_s": 0.0,
+      "frame": 0
+    },
+    {
+      "phase": "contact_rod",
+      "time_s": 1.286013,
+      "frame": 77
+    },
+    {
+      "phase": "close_grippers",
+      "time_s": 2.004175,
+      "frame": 120
+    },
+    {
+      "phase": "lift",
+      "time_s": 2.572025,
+      "frame": 154
+    },
+    {
+      "phase": "align",
+      "time_s": 3.524008,
+      "frame": 211
+    },
+    {
+      "phase": "approach_install",
+      "time_s": 5.294363,
+      "frame": 317
+    },
+    {
+      "phase": "insert",
+      "time_s": 6.096033,
+      "frame": 365
+    },
+    {
+      "phase": "release",
+      "time_s": 6.730689,
+      "frame": 403
+    },
+    {
+      "phase": "retract",
+      "time_s": 7.365344,
+      "frame": 441
+    }
+  ],
+  "final_row": {
+    "frame": 479,
+    "time_s": 8.0,
+    "phase": "retract",
+    "carried_x_m": 0.313303,
+    "carried_y_m": 0.542657,
+    "carried_z_m": 0.167,
+    "endpoint_a_xy_error_m": 4.614108798066784e-06,
+    "endpoint_b_xy_error_m": 3.231098884244763e-06,
+    "distance_to_install_pose_m": 0.0,
+    "control_mode": "open_loop",
+    "grasp_mode": "dual",
+    "selected_single_arm": "",
+    "true_pickup_offset_x_m": 0.06599153972248822,
+    "true_pickup_offset_y_m": -0.11966357044984785,
+    "true_pickup_offset_z_m": -0.04023532206703977,
+    "estimated_pickup_offset_x_m": 0.0,
+    "estimated_pickup_offset_y_m": 0.0,
+    "estimated_pickup_offset_z_m": 0.0,
+    "active_estimated_pickup_offset_x_m": 0.0,
+    "active_estimated_pickup_offset_y_m": 0.0,
+    "active_estimated_pickup_offset_z_m": 0.0,
+    "active_bias_scale": 0.0,
+    "pbvs_blend": 1.0,
+    "arm2_to_upper_rod_m": 0.04513833163692921,
+    "arm4_to_lower_rod_m": 0.04651149488056923,
+    "active_grip_error_m": 0.04582491325874922,
+    "arm2_grip_x_m": 0.29969403007778195,
+    "arm2_grip_y_m": 0.3390539911482358,
+    "arm2_grip_z_m": 0.34900891250681204,
+    "arm4_grip_x_m": 0.1416406250164685,
+    "arm4_grip_y_m": 0.42855767332174277,
+    "arm4_grip_z_m": 0.3502884495090032,
+    "q_arm2_joint1": 0.7650872100397785,
+    "q_arm2_joint2": -2.2776713442501655,
+    "q_arm2_joint3": -1.8864397490686613,
+    "q_arm2_joint4": 0.386938123953078,
+    "q_arm2_joint5": 1.812826658893879,
+    "q_arm2_joint6": -0.13737522429900506,
+    "q_clip2_L": 0.0192,
+    "q_clip2_R": 0.0192,
+    "q_arm4_joint1": -0.7194011768714447,
+    "q_arm4_joint2": -2.2764927401693993,
+    "q_arm4_joint3": -1.2243950868602926,
+    "q_arm4_joint4": -0.467828057205104,
+    "q_arm4_joint5": -1.7656868302667745,
+    "q_arm4_joint6": 0.13177486800978422,
+    "q_clip4_L": 0.0192,
+    "q_clip4_R": 0.0192
+  },
+  "notes": {
+    "control": "Open-loop kinematic carried frame with per-frame dual inverse kinematics.",
+    "primary_grippers": [
+      "arm2",
+      "arm4"
+    ],
+    "units": "SI: metres, seconds, radians."
+  }
+}

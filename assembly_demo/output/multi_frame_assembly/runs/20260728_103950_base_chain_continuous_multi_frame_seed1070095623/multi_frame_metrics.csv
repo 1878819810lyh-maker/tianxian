@@ -1,0 +1,4 @@
+assembly_order,assembly_step,assembly_label,control_mode,policy_type,grasp_mode,selected_single_arm,true_pickup_offset_x_m,true_pickup_offset_y_m,true_pickup_offset_z_m,contact_mean_grip_error_m,contact_min_grip_error_m,final_endpoint_mean_error_m,rl_pbvs_residual_m,ik_status,ik_max_error_m
+1,upper_left_frame,upper-left hex frame,perception_rl,linear,single_auto,arm2,0.026,-0.018,0.0,0.015023159284618573,0.0007302985257690769,0.0,0.0010512389112413317,ok,0.0017472978433300819
+2,center_frame,center hex frame,perception_rl,linear,single_auto,arm4,0.026,-0.018,0.0,0.01665470929887509,0.002509050218517906,0.0,0.0008612814402540729,ok,0.002223927251170095
+3,lower_right_frame,lower-right hex frame,perception_rl,linear,single_auto,arm4,0.026,-0.018,0.0,0.016576969270453275,0.002245867994253842,0.0,0.0006607939993036863,ok,0.008341955089235489

@@ -1,0 +1,244 @@
+{
+  "operation": "insert",
+  "control_mode": "perception_rl",
+  "grasp_mode": "single_auto",
+  "selected_single_arm": "arm2",
+  "duration_s": 8.0,
+  "fps": 60,
+  "frames": 480,
+  "scene": "/home/lyh/my_project/my_project/assembly_demo/hex_frame_assembly_scene.xml",
+  "camera": "assembly_overview",
+  "ik_reachability": {
+    "status": "ok",
+    "grasp_mode": "single_auto",
+    "selected_single_arm": "arm2",
+    "max_ik_error_m": 0.002525289392530339,
+    "limit_m": 0.08,
+    "samples": [
+      {
+        "status": "ok",
+        "grasp_mode": "single_auto",
+        "selected_single_arm": "arm2",
+        "arm2_ik_error_m": 0.0022774964754888752,
+        "arm4_ik_error_m": 0.6262834809583872,
+        "max_ik_error_m": 0.0022774964754888752,
+        "limit_m": 0.08,
+        "time_s": 2.12
+      },
+      {
+        "status": "ok",
+        "grasp_mode": "single_auto",
+        "selected_single_arm": "arm2",
+        "arm2_ik_error_m": 0.002525289392530339,
+        "arm4_ik_error_m": 0.6262834809583872,
+        "max_ik_error_m": 0.002525289392530339,
+        "limit_m": 0.08,
+        "time_s": 2.56
+      }
+    ]
+  },
+  "perception": {
+    "fiducial": "fixed marker on carried_frame_fiducial_site",
+    "hand_eye_matrix": "world_T_handeye_camera in scene custom numeric metadata",
+    "true_pickup_offset_xyz_m": [
+      -0.09156333176096693,
+      -0.20149657674412602,
+      0.02188173125102086
+    ],
+    "true_pickup_bias_xy_m": [
+      -0.09156333176096693,
+      -0.20149657674412602
+    ],
+    "measured_tag_world_m": [
+      0.3343566612654565,
+      0.5783582445740878,
+      0.46962727166146734
+    ],
+    "estimated_object_world_m": [
+      0.2893566612654565,
+      0.4603582445740878,
+      0.40962727166146734
+    ],
+    "raw_xyz_error_m": [
+      -0.09144631206859627,
+      -0.19921220033239906,
+      0.02462727166146733
+    ],
+    "rl_xyz_correction_m": [
+      -0.09134450602655317,
+      -0.20103091198389073,
+      0.025391817335742712
+    ],
+    "pbvs_xyz_correction_m": [
+      -0.09018335740469499,
+      -0.2014822885944743,
+      0.021850502691785012
+    ],
+    "residual_after_correction_xyz_m": [
+      -0.0013799743562719347,
+      -1.4288149651708881e-05,
+      3.122855923584633e-05
+    ],
+    "raw_xy_error_m": [
+      -0.09144631206859627,
+      -0.19921220033239906
+    ],
+    "rl_xy_correction_m": [
+      -0.09134450602655317,
+      -0.20103091198389073
+    ],
+    "pbvs_xy_correction_m": [
+      -0.09018335740469499,
+      -0.2014822885944743
+    ],
+    "residual_after_correction_xy_m": [
+      -0.0013799743562719347,
+      -1.4288149651708881e-05
+    ],
+    "policy_gain": [
+      [
+        0.9998955010432786,
+        -0.0016359864554413807,
+        -2.5269965972859798e-05
+      ],
+      [
+        0.006277568650387859,
+        0.9997153781598952,
+        0.0009602023294518133
+      ],
+      [
+        0.002068583476114527,
+        -0.002111324561888671,
+        0.9929840994907652
+      ]
+    ],
+    "policy_type": "ppo",
+    "policy_path": "assembly_demo/output/policies/ppo_best_policy.npz",
+    "policy_epochs_trained": 84,
+    "training_reward_mean": -3.514717028887466e-05,
+    "training_episodes": 256,
+    "pbvs_steps": 5,
+    "wrist_cameras": [
+      "arm2_wrist_camera",
+      "arm4_wrist_camera"
+    ],
+    "vision_seed": 1490694504
+  },
+  "phase_events": [
+    {
+      "phase": "pregrasp",
+      "time_s": 0.0,
+      "frame": 0
+    },
+    {
+      "phase": "contact_rod",
+      "time_s": 1.286013,
+      "frame": 77
+    },
+    {
+      "phase": "close_grippers",
+      "time_s": 2.004175,
+      "frame": 120
+    },
+    {
+      "phase": "lift",
+      "time_s": 2.572025,
+      "frame": 154
+    },
+    {
+      "phase": "align",
+      "time_s": 3.524008,
+      "frame": 211
+    },
+    {
+      "phase": "approach_install",
+      "time_s": 5.294363,
+      "frame": 317
+    },
+    {
+      "phase": "insert",
+      "time_s": 6.096033,
+      "frame": 365
+    },
+    {
+      "phase": "release",
+      "time_s": 6.730689,
+      "frame": 403
+    },
+    {
+      "phase": "retract",
+      "time_s": 7.365344,
+      "frame": 441
+    }
+  ],
+  "final_row": {
+    "frame": 479,
+    "time_s": 8.0,
+    "phase": "retract",
+    "carried_x_m": 0.313303,
+    "carried_y_m": 0.542657,
+    "carried_z_m": 0.167,
+    "endpoint_a_xy_error_m": 4.614108798066784e-06,
+    "endpoint_b_xy_error_m": 3.231098884244763e-06,
+    "distance_to_install_pose_m": 0.0,
+    "control_mode": "perception_rl",
+    "grasp_mode": "single_auto",
+    "selected_single_arm": "arm2",
+    "true_pickup_offset_x_m": -0.09156333176096693,
+    "true_pickup_offset_y_m": -0.20149657674412602,
+    "true_pickup_offset_z_m": 0.02188173125102086,
+    "estimated_pickup_offset_x_m": -0.09018335740469499,
+    "estimated_pickup_offset_y_m": -0.2014822885944743,
+    "estimated_pickup_offset_z_m": 0.021850502691785012,
+    "active_estimated_pickup_offset_x_m": -0.09018335740469499,
+    "active_estimated_pickup_offset_y_m": -0.2014822885944743,
+    "active_estimated_pickup_offset_z_m": 0.021850502691785012,
+    "active_bias_scale": 0.0,
+    "pbvs_blend": 1.0,
+    "arm2_to_upper_rod_m": 0.04651291237045794,
+    "arm4_to_lower_rod_m": 0.6255777054430605,
+    "active_grip_error_m": 0.04651291237045794,
+    "vision_raw_error_x_m": -0.09144631206859627,
+    "vision_raw_error_y_m": -0.19921220033239906,
+    "vision_raw_error_z_m": 0.02462727166146733,
+    "rl_correction_x_m": -0.09134450602655317,
+    "rl_correction_y_m": -0.20103091198389073,
+    "rl_correction_z_m": 0.025391817335742712,
+    "pbvs_correction_x_m": -0.09018335740469499,
+    "pbvs_correction_y_m": -0.2014822885944743,
+    "pbvs_correction_z_m": 0.021850502691785012,
+    "rl_residual_x_m": -0.0013799743562719347,
+    "rl_residual_y_m": -1.4288149651708881e-05,
+    "rl_residual_z_m": 3.122855923584633e-05,
+    "arm2_grip_x_m": 0.2992739210593795,
+    "arm2_grip_y_m": 0.3387875277825405,
+    "arm2_grip_z_m": 0.3502904519915004,
+    "arm4_grip_x_m": -0.4580022620239397,
+    "arm4_grip_y_m": 0.5707666333204698,
+    "arm4_grip_z_m": 0.4284045709753507,
+    "q_arm2_joint1": 0.7597694582977838,
+    "q_arm2_joint2": -2.276996821494483,
+    "q_arm2_joint3": -1.8902376003103656,
+    "q_arm2_joint4": 0.38211665801299005,
+    "q_arm2_joint5": 1.8198134146031266,
+    "q_arm2_joint6": -0.13935638226555083,
+    "q_clip2_L": 0.0192,
+    "q_clip2_R": 0.0192,
+    "q_arm4_joint1": 0.0,
+    "q_arm4_joint2": 0.0,
+    "q_arm4_joint3": 0.0,
+    "q_arm4_joint4": 0.0,
+    "q_arm4_joint5": 0.0,
+    "q_arm4_joint6": 0.0,
+    "q_clip4_L": 0.0192,
+    "q_clip4_R": 0.0192
+  },
+  "notes": {
+    "control": "Perception/RL residual grasp correction with per-frame single_auto inverse kinematics.",
+    "primary_grippers": [
+      "arm2",
+      "arm4"
+    ],
+    "units": "SI: metres, seconds, radians."
+  }
+}

@@ -39,14 +39,20 @@ REPOSITION_RAISE_END = 0.18
 REPOSITION_FOLD_END = 0.40
 REPOSITION_LOWER_START = 0.72
 REPOSITION_SAFE_LIFT_M = 0.55
-STEWART_PLACE_END_U = 0.88
+STEWART_PLACE_END_U = 0.86
 STEWART_RELEASE_START_U = 0.94
-STEWART_RELEASE_END_U = 0.97
+STEWART_CLEAR_END_U = 0.965
+STEWART_RELEASE_END_U = 0.985
 CONTACT_PHASES = {"contact_rod", "close_grippers"}
 STATUS_OK = "ok"
 STATUS_LABELS = {
     STATUS_OK: "ok",
     "out_of_workspace_arm_not_in_position": "未进入机械臂工作空间，机械臂未到位",
+}
+
+PARKED_PRIMARY_ARM_Q = {
+    "arm2": (-0.011658, -0.959133, -0.090340, -1.861740, 2.463109, 0.0),
+    "arm4": (-0.034629, -0.975220, -0.120802, -1.854825, 2.461999, 0.0),
 }
 
 
@@ -173,14 +179,14 @@ def write_report(rows: list[dict[str, object]], path: Path, chart_path: Path, tr
         "",
         "## Ordered Assembly Steps",
         "",
-        "| order | part | step id | path plan | IK status | selected arm | grasp constraint | pickup offset xyz (m) | min robot clearance (m) | min payload clearance (m) | contact mean (m) | final alignment (m) | RL/PBVS residual (m) |",
-        "| ---: | --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |",
+        "| order | part | step id | path plan | IK status | selected arm | grasp constraint | pickup offset xyz (m) | robot-static clearance (m) | payload-static clearance (m) | robot-active-payload clearance (m) | contact mean (m) | final alignment (m) | RL/PBVS residual (m) |",
+        "| ---: | --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for row in rows:
         residual = row["rl_pbvs_residual_m"]
         residual_text = "-" if residual == "" else f"{float(residual):.6f}"
         lines.append(
-            "| {order} | {part} | {step} | {path_status} | {status} | {arm} | {constraint} | ({ox:.3f}, {oy:.3f}, {oz:.3f}) | {clearance:.6f} | {payload_clearance:.6f} | {contact_mean:.6f} | {endpoint:.6f} | {residual} |".format(
+            "| {order} | {part} | {step} | {path_status} | {status} | {arm} | {constraint} | ({ox:.3f}, {oy:.3f}, {oz:.3f}) | {clearance:.6f} | {payload_clearance:.6f} | {active_payload_clearance:.6f} | {contact_mean:.6f} | {endpoint:.6f} | {residual} |".format(
                 order=row["assembly_order"],
                 part=row["part_kind"],
                 step=row["assembly_step"],
@@ -193,6 +199,9 @@ def write_report(rows: list[dict[str, object]], path: Path, chart_path: Path, tr
                 oz=float(row["true_pickup_offset_z_m"]),
                 clearance=float(row["min_manipulator_static_frame_clearance_m"]),
                 payload_clearance=float(row["min_payload_static_frame_clearance_m"]),
+                active_payload_clearance=float(
+                    row["min_manipulator_active_payload_clearance_m"]
+                ),
                 contact_mean=float(row["contact_mean_grip_error_m"]),
                 endpoint=float(row["final_endpoint_mean_error_m"]),
                 residual=residual_text,
@@ -390,6 +399,17 @@ def mobile_robot_xy(context: dict[str, object], u: float, step_duration: float, 
         progress = stewart_translation_progress(u) if context["part_kind"] == "stewart" else transfer_progress(u)
         return interpolate_polyline_xy(np.asarray(context["robot_path_xy"], dtype=float), progress)
     release_end = STEWART_RELEASE_END_U if context["part_kind"] == "stewart" else demo.RELEASE_END
+    if context["part_kind"] == "stewart" and u > STEWART_RELEASE_START_U:
+        retreat_u = demo.smoothstep(
+            (u - STEWART_RELEASE_START_U) / (1.0 - STEWART_RELEASE_START_U)
+        )
+        return demo.lerp(
+            np.asarray(context["install_robot_xy"], dtype=float),
+            np.asarray(context["postinstall_robot_xy"], dtype=float),
+            retreat_u,
+        )
+    if context["part_kind"] == "frame" and u <= release_end:
+        return np.asarray(context["install_robot_xy"], dtype=float)
     if u > release_end:
         retreat_u = demo.smoothstep((u - release_end) / (1.0 - release_end))
         return demo.lerp(
@@ -489,18 +509,8 @@ def set_mobile_robot_base(
 
 
 def park_primary_arm(model: demo.mujoco.MjModel, data: demo.mujoco.MjData, arm: str) -> None:
-    robot_body = demo.name_id(model, demo.mujoco.mjtObj.mjOBJ_BODY, "robot_on_platform")
-    local_target = np.array([0.25, -0.22, 0.48], dtype=float) if arm == "arm2" else np.array([-0.25, 0.22, 0.48], dtype=float)
-    robot_rot = data.xmat[robot_body].reshape(3, 3)
-    target = data.xpos[robot_body] + robot_rot @ local_target
-    demo.solve_site_ik(
-        model,
-        data,
-        f"{arm}_grip_site",
-        [f"{arm}_joint{i}" for i in range(1, 7)],
-        target,
-        iterations=48,
-    )
+    for joint_index, value in enumerate(PARKED_PRIMARY_ARM_Q[arm], start=1):
+        demo.set_joint(model, data, f"{arm}_joint{joint_index}", value)
     arm_index = arm.removeprefix("arm")
     demo.set_joint(model, data, f"clip{arm_index}_L", 0.020 * demo.ROBOT_SCALE)
     demo.set_joint(model, data, f"clip{arm_index}_R", 0.020 * demo.ROBOT_SCALE)
@@ -557,6 +567,13 @@ def manipulation_geom_ids(model: demo.mujoco.MjModel) -> list[int]:
         return []
     ids: list[int] = []
     for geom_id in range(model.ngeom):
+        geom_name = demo.mujoco.mj_id2name(
+            model, demo.mujoco.mjtObj.mjOBJ_GEOM, geom_id
+        ) or ""
+        # The real robot-on-platform mesh is audited below.  This generated pad
+        # is only a conservative contact aid and would count the same base twice.
+        if geom_name == "robot_platform_contact_pad":
+            continue
         body_id = int(model.geom_bodyid[geom_id])
         ancestor = body_id
         while ancestor > 0 and ancestor != robot_body:
@@ -566,11 +583,53 @@ def manipulation_geom_ids(model: demo.mujoco.MjModel) -> list[int]:
     return ids
 
 
+def body_subtree_geom_ids(model: demo.mujoco.MjModel, body_name: str) -> list[int]:
+    root_body = body_id_or_none(model, body_name)
+    if root_body is None:
+        return []
+    ids: list[int] = []
+    for geom_id in range(model.ngeom):
+        ancestor = int(model.geom_bodyid[geom_id])
+        while ancestor > 0 and ancestor != root_body:
+            ancestor = int(model.body_parentid[ancestor])
+        if ancestor == root_body:
+            ids.append(geom_id)
+    return ids
+
+
+def direct_body_geom_ids(
+    model: demo.mujoco.MjModel,
+    body_name: str,
+    excluded_names: set[str] | None = None,
+) -> list[int]:
+    body_id = body_id_or_none(model, body_name)
+    if body_id is None:
+        return []
+    excluded = excluded_names or set()
+    return [
+        geom_id
+        for geom_id in range(model.ngeom)
+        if int(model.geom_bodyid[geom_id]) == body_id
+        and (
+            demo.mujoco.mj_id2name(
+                model, demo.mujoco.mjtObj.mjOBJ_GEOM, geom_id
+            )
+            or ""
+        )
+        not in excluded
+    ]
+
+
 def static_frame_geom_ids(model: demo.mujoco.MjModel) -> list[int]:
     ids: list[int] = []
     for geom_id in range(model.ngeom):
         name = demo.mujoco.mj_id2name(model, demo.mujoco.mjtObj.mjOBJ_GEOM, geom_id) or ""
-        if name.startswith("platform_v_") or "_target_v_" in name or name.startswith("installed_stewart_"):
+        if (
+            name.startswith("platform_v_")
+            or "_target_v_" in name
+            or name.startswith("installed_stewart_")
+            or name.startswith("combo_stewart_supply_tray_")
+        ):
             ids.append(geom_id)
     return ids
 
@@ -590,6 +649,7 @@ def min_exact_geom_clearance(
     data: demo.mujoco.MjData,
     moving_ids: list[int],
     static_ids: list[int],
+    excluded_pairs: set[tuple[int, int]] | None = None,
 ) -> tuple[float, str]:
     best = float("inf")
     best_pair = ""
@@ -599,6 +659,8 @@ def min_exact_geom_clearance(
         moving_name = demo.mujoco.mj_id2name(model, demo.mujoco.mjtObj.mjOBJ_GEOM, moving_id) or f"geom_{moving_id}"
         moving_radius = float(model.geom_rbound[moving_id])
         for static_id in visible_static_ids:
+            if excluded_pairs is not None and (moving_id, static_id) in excluded_pairs:
+                continue
             sphere_lower_bound = float(
                 np.linalg.norm(data.geom_xpos[moving_id] - data.geom_xpos[static_id])
                 - moving_radius
@@ -622,6 +684,29 @@ def min_exact_geom_clearance(
     return best, best_pair
 
 
+def min_robot_self_clearance(
+    model: demo.mujoco.MjModel,
+    data: demo.mujoco.MjData,
+    base_geoms: list[int],
+    arm2_geoms: list[int],
+    arm4_geoms: list[int],
+) -> tuple[float, str]:
+    """Check distal arms against the central body and against each other."""
+    checks = (
+        (arm2_geoms, base_geoms),
+        (arm4_geoms, base_geoms),
+        (arm2_geoms, arm4_geoms),
+    )
+    best = 999.0
+    best_pair = ""
+    for moving, static in checks:
+        clearance, pair = min_exact_geom_clearance(model, data, moving, static)
+        if clearance < best:
+            best = clearance
+            best_pair = pair
+    return best, best_pair
+
+
 def set_group_alpha(model: demo.mujoco.MjModel, geom_ids: list[int], alpha: float, original_rgba: np.ndarray) -> None:
     for geom_id in geom_ids:
         model.geom_rgba[geom_id, :] = original_rgba[geom_id, :]
@@ -634,6 +719,32 @@ def set_carried_color(model: demo.mujoco.MjModel, geom_ids: list[int], rgba: str
         name = demo.mujoco.mj_id2name(model, demo.mujoco.mjtObj.mjOBJ_GEOM, geom_id) or ""
         if name.startswith("carried_v_"):
             model.geom_rgba[geom_id, :] = color
+
+
+def match_installed_stewart_rendering(
+    model: demo.mujoco.MjModel,
+    installed_geoms: dict[int, list[int]],
+) -> None:
+    """Make installed copies use exactly the carried Stewart materials/colors."""
+    for platform_index, geom_ids in installed_geoms.items():
+        installed_prefix = f"installed_stewart_{platform_index}_"
+        for geom_id in geom_ids:
+            name = demo.mujoco.mj_id2name(
+                model, demo.mujoco.mjtObj.mjOBJ_GEOM, geom_id
+            ) or ""
+            suffix = name.removeprefix(installed_prefix)
+            carried_name = (
+                f"combo_stewart_{suffix}"
+                if suffix.startswith("fiducial")
+                else f"combo_carried_stewart_{suffix}"
+            )
+            carried_id = demo.mujoco.mj_name2id(
+                model, demo.mujoco.mjtObj.mjOBJ_GEOM, carried_name
+            )
+            if carried_id < 0:
+                continue
+            model.geom_matid[geom_id] = model.geom_matid[carried_id]
+            model.geom_rgba[geom_id, :] = model.geom_rgba[carried_id, :]
 
 
 def set_capsule_between(model: demo.mujoco.MjModel, geom_id: int, start_xy: np.ndarray, end_xy: np.ndarray, z: float) -> None:
@@ -1029,21 +1140,18 @@ def transported_frame_pose(context: dict[str, object], local_t: float, step_dura
     pickup_robot_xy = np.asarray(context["pickup_robot_xy"], dtype=float)
     install_robot_xy_arr = np.asarray(context["install_robot_xy"], dtype=float)
     pickup_relative_xy = pickup[:2] - pickup_robot_xy
-    install_relative_xy = final_xy - install_robot_xy_arr
+    payload_preinsert_xy = np.asarray(context.get("payload_preinsert_xy", final_xy), dtype=float)
+    install_relative_xy = payload_preinsert_xy - install_robot_xy_arr
     vertical_hover = final + np.array([approach_xy[0] * 0.020, approach_xy[1] * 0.020, 0.190], dtype=float)
     transfer_height = float(context.get("frame_transfer_height_m", 0.300))
-    payload_preinsert_xy = np.asarray(context.get("payload_preinsert_xy", final_xy), dtype=float)
 
     if u < demo.GRASP_CLOSE_END:
         return pickup
     if u < TRANSFER_END_U:
         progress = transfer_progress(u)
-        if context.get("payload_path_xy") is not None:
-            carried_xy = interpolate_polyline_xy(np.asarray(context["payload_path_xy"], dtype=float), progress)
-        else:
-            robot_xy = interpolate_polyline_xy(np.asarray(context["robot_path_xy"], dtype=float), progress)
-            relative_xy = demo.lerp(pickup_relative_xy, install_relative_xy, progress)
-            carried_xy = robot_xy + relative_xy
+        robot_xy = interpolate_polyline_xy(np.asarray(context["robot_path_xy"], dtype=float), progress)
+        relative_xy = demo.lerp(pickup_relative_xy, install_relative_xy, progress)
+        carried_xy = robot_xy + relative_xy
         z_lift = pickup[2] + max(0.245, transfer_height - 0.030)
         z_preinsert = final[2] + transfer_height
         z = float(demo.lerp(np.array([z_lift]), np.array([z_preinsert]), progress)[0])
@@ -1117,14 +1225,23 @@ def stewart_strut_target_world(platform_pos: np.ndarray, yaw_rad: float, scale: 
 
 def stewart_arm_retract_delta(context: dict[str, object], u: float) -> np.ndarray:
     """Withdraw the released gripper away from the installed platform footprint."""
-    if u <= STEWART_RELEASE_END_U:
+    if u <= STEWART_RELEASE_START_U:
         return np.zeros(3, dtype=float)
-    final_xy = np.asarray(context["final_xy"], dtype=float)
-    robot_xy = np.asarray(context["install_robot_xy"], dtype=float)
-    outward = robot_xy - final_xy
+    local_grasp = demo.stewart_existing_strut_grasp_point(float(context["stewart_scale"]))
+    outward = rotate_xy(local_grasp[:2], float(context["yaw_rad"]))
     outward /= max(1e-9, float(np.linalg.norm(outward)))
-    alpha = demo.smoothstep((u - STEWART_RELEASE_END_U) / (1.0 - STEWART_RELEASE_END_U))
-    return np.array([outward[0] * 0.34 * alpha, outward[1] * 0.34 * alpha, 0.18 * alpha], dtype=float)
+    outward_progress = demo.smoothstep(
+        (u - STEWART_RELEASE_START_U) / (STEWART_CLEAR_END_U - STEWART_RELEASE_START_U)
+    )
+    lift_progress = demo.smoothstep((u - STEWART_CLEAR_END_U) / (1.0 - STEWART_CLEAR_END_U))
+    return np.array(
+        [
+            outward[0] * 0.08 * outward_progress,
+            outward[1] * 0.08 * outward_progress,
+            0.18 * lift_progress,
+        ],
+        dtype=float,
+    )
 
 
 def set_combo_stewart_pose(
@@ -1231,7 +1348,7 @@ def main() -> None:
         action="store_true",
         help="After every frame insert, single-arm grasp and place one Stewart platform on that frame's top-center hexagon.",
     )
-    parser.add_argument("--stewart-scale", type=float, default=demo.STEWART_DEFAULT_SCALE, help="Scale relative to the original CAD assembly; defaults to the one-third URDF size.")
+    parser.add_argument("--stewart-scale", type=float, default=demo.STEWART_DEFAULT_SCALE, help="Scale relative to the original CAD assembly; defaults to 0.1 for the current frame-center fit.")
     parser.add_argument("--stewart-use-cad-mesh", action="store_true", help="Load the Stewart STL directly. Requires a decimated STL below MuJoCo's face limit.")
     parser.add_argument("--record-video", action="store_true")
     parser.add_argument("--record", type=Path, help="Optional explicit MP4/GIF output path.")
@@ -1275,6 +1392,9 @@ def main() -> None:
     )
     model = demo.mujoco.MjModel.from_xml_path(str(scene_path))
     data = demo.mujoco.MjData(model)
+    # Sites remain available to perception and IK, but are implementation
+    # markers rather than physical objects and should not appear as dots.
+    model.site_rgba[:, 3] = 0.0
     meta = load_scene_metadata(model)
     platform_z = float(meta["platform_z"])
     platform_edge_xy = np.asarray(meta["platform_edge_xy"], dtype=float)
@@ -1348,7 +1468,25 @@ def main() -> None:
     installed_stewart_geoms = {
         index: geom_ids_by_prefix(model, f"installed_stewart_{index}_") for index in range(1, len(steps) + 1)
     }
+    if args.include_stewart:
+        match_installed_stewart_rendering(model, installed_stewart_geoms)
+        for geoms in installed_stewart_geoms.values():
+            original_rgba[geoms, :] = model.geom_rgba[geoms, :]
     manipulator_geoms = manipulation_geom_ids(model)
+    robot_base_self_geoms = direct_body_geom_ids(
+        model,
+        "robot_on_platform",
+        excluded_names={"robot_platform_contact_pad"},
+    )
+    arm2_self_geoms = body_subtree_geom_ids(model, "arm2_link2")
+    arm4_self_geoms = body_subtree_geom_ids(model, "arm4_link2")
+    finger_geoms_by_arm = {
+        "arm2": body_subtree_geom_ids(model, "clip2L") + body_subtree_geom_ids(model, "clip2R"),
+        "arm4": body_subtree_geom_ids(model, "clip4L") + body_subtree_geom_ids(model, "clip4R"),
+    }
+    end_effector_geoms_by_arm = {
+        arm: body_subtree_geom_ids(model, f"{arm}_link6") for arm in demo.PRIMARY_ARMS
+    }
     static_frame_geoms = static_frame_geom_ids(model)
     stewart_supply_xy = demo.STEWART_PICKUP_XY.copy()
     if args.include_stewart:
@@ -1427,28 +1565,24 @@ def main() -> None:
             target_edge_xy,
             final_xy,
             lateral_m=0.055,
-            stand_off_m=0.320 if args.include_stewart else 0.300,
+            stand_off_m=0.700 if args.include_stewart else 0.300,
         )
         install_outward_axis, _install_tangent_axis = frame_outward_axes(target_edge_xy, final_xy)
         postinstall_xy = install_xy + install_outward_axis * 0.400
-        pickup_robot_xy = pickup_pose[:2] + offset[:2] + np.array([0.0, -0.105], dtype=float)
+        release_robot_xy = install_xy + install_outward_axis * 0.250
+        # Back-compute the pickup station from the guarded pre-insert
+        # relationship so the grasped frame stays on the same side of the
+        # robot throughout suspended transport.
         obstacle_polygons = obstacle_polygons_from_contexts(contexts, platform_side_center_xy)
-        payload_preinsert_xy = final_xy + install_outward_axis * 0.420
-        if args.include_stewart:
-            payload_start_xy = pickup_pose[:2] + offset[:2]
-            payload_path, payload_planning = rrt_connect_path(
-                payload_start_xy,
-                payload_preinsert_xy,
-                obstacle_polygons,
-                planning_bounds(payload_start_xy, payload_preinsert_xy, obstacle_polygons),
-                random.Random(args.vision_seed + index * 15485863),
-                clearance_m=0.340,
-                shortcut_attempts=120 if args.shortcut else 0,
-            )
-            payload_planning["path_length_m"] = path_length(payload_path)
-        else:
-            payload_path = []
-            payload_planning = {"status": "legacy_frame_transport", "waypoints": 0, "path_length_m": 0.0}
+        payload_preinsert_xy = final_xy.copy()
+        transfer_payload_relative_xy = payload_preinsert_xy - install_xy
+        pickup_robot_xy = pickup_pose[:2] + offset[:2] - transfer_payload_relative_xy
+        payload_path = []
+        payload_planning = {
+            "status": "rigid_with_robot_3d_transfer",
+            "waypoints": 0,
+            "path_length_m": 0.0,
+        }
         if args.rrt_connect or args.include_stewart:
             robot_path, planning_report = rrt_connect_path(
                 pickup_robot_xy,
@@ -1510,10 +1644,13 @@ def main() -> None:
                 "pickup_robot_xy": pickup_robot_xy,
                 "install_robot_xy": install_xy,
                 "postinstall_robot_xy": postinstall_xy,
-                "pickup_robot_z": nominal_robot_z,
-                "transfer_robot_z": nominal_robot_z,
-                "install_robot_z": nominal_robot_z,
-                "frame_transfer_height_m": 0.300,
+                "release_robot_xy": release_robot_xy,
+                "pickup_robot_z": nominal_robot_z
+                + (0.300 if args.include_stewart else 0.0)
+                + float(offset[2]),
+                "transfer_robot_z": nominal_robot_z + (0.300 if args.include_stewart else 0.0),
+                "install_robot_z": nominal_robot_z + (0.300 if args.include_stewart else 0.0),
+                "frame_transfer_height_m": 0.550,
                 "robot_path_xy": np.asarray(robot_path, dtype=float),
                 "path_planning": planning_report,
                 "payload_path_xy": np.asarray(payload_path, dtype=float) if payload_path else None,
@@ -1550,12 +1687,15 @@ def main() -> None:
             if args.base:
                 stewart_offset = np.array(BASE_OFFSET, dtype=float)
             else:
-                stewart_z_range = min(args.random_offset_z_range, 0.025)
+                # The Stewart part is supported by a fixed loading tray.  A
+                # random negative Z embeds its base plate in that tray, while a
+                # positive Z leaves it floating.  Keep the physical support
+                # height fixed and randomize only the in-plane incoming pose.
                 stewart_offset = np.array(
                     [
                         rng.uniform(-args.random_offset_range, args.random_offset_range),
                         rng.uniform(-args.random_offset_range, args.random_offset_range),
-                        rng.uniform(-stewart_z_range, stewart_z_range),
+                        0.0,
                     ],
                     dtype=float,
                 )
@@ -1575,9 +1715,9 @@ def main() -> None:
                 [stewart_supply_xy[0], stewart_supply_xy[1], 0.022],
                 dtype=float,
             )
-            stewart_pickup_yaw = 0.0
-            stewart_safe_preinstall_xy = frame_final_xy + outward_axis * 0.720 + tangent_axis * 0.055
-            stewart_install_robot_xy = frame_final_xy + outward_axis * 0.580 + tangent_axis * 0.055
+            stewart_pickup_yaw = frame_yaw
+            stewart_safe_preinstall_xy = frame_final_xy + outward_axis * 0.720 - tangent_axis * 0.100
+            stewart_install_robot_xy = frame_final_xy + outward_axis * 0.580 - tangent_axis * 0.100
             stewart_final_yaw = frame_yaw
             install_target_direction_deg = math.degrees(math.atan2(-outward_axis[1], -outward_axis[0]))
             stewart_install_robot_yaw_deg = install_target_direction_deg - 20.0
@@ -1659,6 +1799,7 @@ def main() -> None:
                     "step": stewart_step,
                     "assembly_order": 2 * frame_index,
                     "part_kind": "stewart",
+                    "stewart_scale": args.stewart_scale,
                     "platform_index": frame_index,
                     "final_xy": frame_final_xy,
                     "final_pose": stewart_final_pose,
@@ -1836,6 +1977,13 @@ def main() -> None:
         upper_target = data.site_xpos[active_sites["upper"]].copy() + perception_delta
         lower_target = data.site_xpos[active_sites["lower"]].copy() + perception_delta
         center_target = data.site_xpos[active_sites["center"]].copy() + perception_delta
+        if context["part_kind"] == "frame":
+            robot_xy_now = mobile_robot_xy(context, u, step_duration, platform_z)
+            grip_outward = robot_xy_now - center_target[:2]
+            grip_outward /= max(1e-9, float(np.linalg.norm(grip_outward)))
+            combo_wrist_clearance = 0.050 if args.include_stewart else 0.0
+            upper_target[:2] += grip_outward * combo_wrist_clearance
+            lower_target[:2] += grip_outward * combo_wrist_clearance
         return lower_target, upper_target, center_target
 
     for context in contexts:
@@ -1846,35 +1994,221 @@ def main() -> None:
         effective_grasp_mode = "single_auto" if context["part_kind"] == "stewart" else args.grasp_mode
         if effective_grasp_mode == "single_auto":
             if context["part_kind"] == "stewart":
-                candidate_scores: dict[str, float] = {}
-                for candidate_arm in demo.PRIMARY_ARMS:
-                    candidate_max_error = 0.0
-                    for candidate_u in (demo.GRASP_TOUCH_END + 0.015, demo.GRASP_CLOSE_END, 0.70, 0.90):
+                base_yaw_deg = float(context["robot_yaw_deg"])
+                candidate_results: dict[tuple[str, float], dict[str, float]] = {}
+                grasp_geom_name = (
+                    f"combo_carried_stewart_leg_{demo.STEWART_GRASP_LEG_INDEX + 1}"
+                )
+                grasp_geom_id = demo.mujoco.mj_name2id(
+                    model,
+                    demo.mujoco.mjtObj.mjOBJ_GEOM,
+                    grasp_geom_name,
+                )
+                for yaw_offset in (-120.0, -90.0, -60.0, -30.0, 0.0, 30.0, 60.0, 90.0, 120.0, 180.0):
+                    candidate_yaw = base_yaw_deg + yaw_offset
+                    context["robot_yaw_deg"] = candidate_yaw
+                    context["pickup_robot_yaw_deg"] = candidate_yaw
+                    context["install_robot_yaw_deg"] = candidate_yaw
+                    for candidate_arm in demo.PRIMARY_ARMS:
                         demo.seed_robot_pose(model, data)
-                        candidate_lower, candidate_upper, candidate_center = target_points(context, step_duration * candidate_u)
-                        candidate_result = demo.evaluate_grasp_ik_reachability(
-                            model,
-                            data,
-                            candidate_lower,
-                            candidate_upper,
-                            candidate_center,
-                            step_duration * candidate_u,
-                            step_duration,
-                            "insert",
-                            "single_auto",
-                            candidate_arm,
+                        park_both_primary_arms(model, data)
+                        candidate_max_error = 0.0
+                        candidate_min_payload = float("inf")
+                        candidate_min_static = float("inf")
+                        candidate_min_self = float("inf")
+                        expected_contact_pairs = (
+                            {
+                                (finger_geom, int(grasp_geom_id))
+                                for finger_geom in finger_geoms_by_arm[candidate_arm]
+                            }
+                            if grasp_geom_id >= 0
+                            else set()
                         )
-                        candidate_max_error = max(
-                            candidate_max_error,
-                            float(candidate_result["max_ik_error_m"]),
+                        for candidate_u in (
+                            demo.GRASP_TOUCH_END + 0.015,
+                            demo.GRASP_CLOSE_END,
+                            0.70,
+                            0.90,
+                        ):
+                            candidate_lower, candidate_upper, candidate_center = target_points(
+                                context, step_duration * candidate_u
+                            )
+                            candidate_target = candidate_upper if candidate_arm == "arm2" else candidate_lower
+                            desired_pos = transported_stewart_pose(
+                                context, step_duration * candidate_u, step_duration
+                            )
+                            radial_xy = candidate_target[:2] - desired_pos[:2]
+                            radial_norm = float(np.linalg.norm(radial_xy))
+                            if radial_norm > 1e-9:
+                                candidate_target[:2] += radial_xy / radial_norm * 0.010
+                            retract = stewart_arm_retract_delta(context, candidate_u)
+                            candidate_target += retract
+                            candidate_center += retract
+                            demo.apply_single_arm_pose(
+                                model,
+                                data,
+                                candidate_arm,
+                                candidate_target,
+                                candidate_center,
+                                step_duration * candidate_u,
+                                step_duration,
+                                "approach",
+                            )
+                            park_idle_primary_arm(model, data, candidate_arm)
+                            demo.mujoco.mj_forward(model, data)
+                            grip_site = arm_grip_sites[candidate_arm]
+                            object_site = combo_stewart_grasp_sites[
+                                "upper" if candidate_arm == "arm2" else "lower"
+                            ]
+                            if candidate_u <= STEWART_RELEASE_START_U:
+                                candidate_max_error = max(
+                                    candidate_max_error,
+                                    float(np.linalg.norm(data.site_xpos[grip_site] - data.site_xpos[object_site])),
+                                )
+                            payload_clearance, _ = min_exact_geom_clearance(
+                                model,
+                                data,
+                                manipulator_geoms,
+                                combo_stewart_visual_geoms,
+                                excluded_pairs=expected_contact_pairs,
+                            )
+                            static_clearance, _ = min_exact_geom_clearance(
+                                model, data, manipulator_geoms, static_frame_geoms
+                            )
+                            self_clearance, _ = min_robot_self_clearance(
+                                model,
+                                data,
+                                robot_base_self_geoms,
+                                arm2_self_geoms,
+                                arm4_self_geoms,
+                            )
+                            candidate_min_payload = min(candidate_min_payload, payload_clearance)
+                            candidate_min_static = min(candidate_min_static, static_clearance)
+                            candidate_min_self = min(candidate_min_self, self_clearance)
+                        score = (
+                            candidate_max_error
+                            + 50.0
+                            * max(
+                                0.0,
+                                candidate_max_error - demo.IK_REACHABILITY_ERROR_LIMIT,
+                            )
+                            + 14.0 * max(0.0, -candidate_min_payload)
+                            + 14.0 * max(0.0, -candidate_min_static)
+                            + 14.0 * max(0.0, -candidate_min_self)
                         )
-                    candidate_scores[candidate_arm] = candidate_max_error
-                context["selected_arm"] = min(candidate_scores, key=candidate_scores.get)
-                context["arm_selection_scores_m"] = candidate_scores
+                        candidate_results[(candidate_arm, candidate_yaw)] = {
+                            "score": score,
+                            "max_grip_error_m": candidate_max_error,
+                            "min_active_payload_clearance_m": candidate_min_payload,
+                            "min_static_clearance_m": candidate_min_static,
+                            "min_robot_self_clearance_m": candidate_min_self,
+                        }
+                selected_arm, selected_yaw = min(
+                    candidate_results,
+                    key=lambda key: candidate_results[key]["score"],
+                )
+                context["selected_arm"] = selected_arm
+                context["robot_yaw_deg"] = selected_yaw
+                context["pickup_robot_yaw_deg"] = selected_yaw
+                context["install_robot_yaw_deg"] = selected_yaw
+                context["arm_selection_scores_m"] = {
+                    f"{arm}@{yaw:.1f}": values["score"]
+                    for (arm, yaw), values in candidate_results.items()
+                }
+                context["arm_selection_details"] = candidate_results[(selected_arm, selected_yaw)]
+                print(
+                    f"Auto arm/yaw selection: step={step.key}, selected={selected_arm}, "
+                    f"yaw={selected_yaw:.1f} deg, details={context['arm_selection_details']}"
+                )
             else:
-                context["selected_arm"] = demo.choose_single_arm(model, data, lower_target, upper_target, np.asarray(context["arm_bias_xy"], dtype=float))
-            if context["part_kind"] == "frame" and args.assembly_topology == "single_mother":
-                context["selected_arm"] = "arm4" if float(context["target_port_yaw_deg"]) >= 0.0 else "arm2"
+                base_yaw_deg = float(context["robot_yaw_deg"])
+                candidate_results: dict[tuple[str, float], dict[str, float]] = {}
+                for yaw_offset in (-120.0, -90.0, -60.0, -30.0, 0.0, 30.0, 60.0, 90.0, 120.0, 180.0):
+                    candidate_yaw = base_yaw_deg + yaw_offset
+                    context["robot_yaw_deg"] = candidate_yaw
+                    for candidate_arm in demo.PRIMARY_ARMS:
+                        demo.seed_robot_pose(model, data)
+                        park_both_primary_arms(model, data)
+                        max_grip_error = 0.0
+                        min_clearance = float("inf")
+                        min_self_clearance = float("inf")
+                        for candidate_u in (demo.GRASP_CLOSE_END, 0.42, 0.62, 0.82, 0.88, 0.91):
+                            candidate_lower, candidate_upper, candidate_center = target_points(
+                                context,
+                                step_duration * candidate_u,
+                            )
+                            candidate_target = candidate_upper if candidate_arm == "arm2" else candidate_lower
+                            demo.apply_single_arm_pose(
+                                model,
+                                data,
+                                candidate_arm,
+                                candidate_target,
+                                candidate_center,
+                                step_duration * candidate_u,
+                                step_duration,
+                                "insert",
+                            )
+                            demo.mujoco.mj_forward(model, data)
+                            grip_site = arm_grip_sites[candidate_arm]
+                            object_site = upper_grasp_site if candidate_arm == "arm2" else lower_grasp_site
+                            grip_error = float(np.linalg.norm(data.site_xpos[grip_site] - data.site_xpos[object_site]))
+                            max_grip_error = max(max_grip_error, grip_error)
+                            nearby_grasp_geoms = [
+                                payload_geom
+                                for payload_geom in carried_visual_geoms
+                                if float(
+                                    np.linalg.norm(data.geom_xpos[payload_geom] - data.site_xpos[object_site])
+                                    - model.geom_rbound[payload_geom]
+                                )
+                                <= 0.025
+                            ]
+                            allowed_pairs = {
+                                (end_geom, payload_geom)
+                                for end_geom in end_effector_geoms_by_arm[candidate_arm]
+                                for payload_geom in nearby_grasp_geoms
+                            }
+                            clearance, _pair = min_exact_geom_clearance(
+                                model,
+                                data,
+                                manipulator_geoms,
+                                carried_visual_geoms,
+                                excluded_pairs=allowed_pairs,
+                            )
+                            self_clearance, _self_pair = min_robot_self_clearance(
+                                model,
+                                data,
+                                robot_base_self_geoms,
+                                arm2_self_geoms,
+                                arm4_self_geoms,
+                            )
+                            min_clearance = min(min_clearance, clearance)
+                            min_self_clearance = min(min_self_clearance, self_clearance)
+                        score = (
+                            max_grip_error
+                            + 14.0 * max(0.0, -min_clearance)
+                            + 14.0 * max(0.0, -min_self_clearance)
+                        )
+                        candidate_results[(candidate_arm, candidate_yaw)] = {
+                            "score": score,
+                            "max_grip_error_m": max_grip_error,
+                            "min_active_payload_clearance_m": min_clearance,
+                            "min_robot_self_clearance_m": min_self_clearance,
+                        }
+                selected_arm, selected_yaw = min(
+                    candidate_results,
+                    key=lambda key: candidate_results[key]["score"],
+                )
+                context["selected_arm"] = selected_arm
+                context["robot_yaw_deg"] = selected_yaw
+                context["arm_selection_scores_m"] = {
+                    f"{arm}@{yaw:.1f}": values["score"]
+                    for (arm, yaw), values in candidate_results.items()
+                }
+                context["arm_selection_details"] = candidate_results[(selected_arm, selected_yaw)]
+                print(
+                    f"Auto arm/yaw selection: step={step.key}, selected={selected_arm}, "
+                    f"yaw={selected_yaw:.1f} deg, details={context['arm_selection_details']}"
+                )
         else:
             context["selected_arm"] = ""
         samples = []
@@ -1913,6 +2247,7 @@ def main() -> None:
             "samples": samples,
         }
     demo.seed_robot_pose(model, data)
+    park_both_primary_arms(model, data)
     safe_reposition_qpos = data.qpos.copy()
 
     def set_visual_state(active_index: int, local_u: float) -> None:
@@ -1942,7 +2277,7 @@ def main() -> None:
             )
             for platform_index, geoms in installed_stewart_geoms.items():
                 platform_sequence_index = 2 * platform_index - 1
-                set_group_alpha(model, geoms, 0.92 if active_index > platform_sequence_index else 0.0, original_rgba)
+                set_group_alpha(model, geoms, 1.0 if active_index > platform_sequence_index else 0.0, original_rgba)
 
     last_step_index: int | None = None
 
@@ -1994,7 +2329,10 @@ def main() -> None:
         if context["part_kind"] == "stewart":
             desired_pos = transported_stewart_pose(context, control_local_t, step_duration)
             desired_yaw = transported_stewart_yaw(context, control_local_t, step_duration)
-            contact_enabled = local_u >= STEWART_PLACE_END_U
+            contact_enabled = (
+                local_u <= STEWART_LIFT_END_U
+                or local_u >= STEWART_PLACE_END_U
+            )
             model.geom_contype[combo_stewart_base_geom] = 1 if contact_enabled else 0
             model.geom_conaffinity[combo_stewart_base_geom] = 1 if contact_enabled else 0
             if (
@@ -2009,6 +2347,13 @@ def main() -> None:
                 desired_yaw,
                 args.stewart_scale,
             ) + perception_delta
+            radial_xy = strut_target[:2] - desired_pos[:2]
+            radial_norm = float(np.linalg.norm(radial_xy))
+            if radial_norm > 1e-9:
+                strut_target[:2] += radial_xy / radial_norm * 0.010
+            # Aim at the selected existing strut itself.  On the compact model,
+            # an extra radial bias pushes the opposite finger into its
+            # neighbouring leg even though the selected leg is reachable.
             center_target = desired_pos + np.array(
                 [0.0, 0.0, demo.stewart_existing_strut_grasp_point(args.stewart_scale)[2]],
                 dtype=float,
@@ -2031,12 +2376,25 @@ def main() -> None:
             center_target += retract_delta
             selected_arm = str(context["selected_arm"])
             if local_u >= BASE_REPOSITION_END_U:
-                demo.apply_single_arm_pose(model, data, selected_arm, strut_target, center_target, arm_control_local_t, step_duration, "approach")
+                if context["grasp_latched"] and local_u >= STEWART_RELEASE_START_U:
+                    for joint_name in ("combo_stewart_x", "combo_stewart_y", "combo_stewart_z", "combo_stewart_yaw"):
+                        joint_id = demo.name_id(model, demo.mujoco.mjtObj.mjOBJ_JOINT, joint_name)
+                        data.qvel[int(model.jnt_dofadr[joint_id])] = 0.0
+                    deactivate_combo_grasp_constraints(model, data)
+                    context["grasp_latched"] = False
+                demo.apply_single_arm_pose(
+                    model,
+                    data,
+                    selected_arm,
+                    strut_target,
+                    center_target,
+                    arm_control_local_t,
+                    step_duration,
+                    "approach",
+                )
                 if local_u < demo.GRASP_CLOSE_END and not context["grasp_latched"]:
-                    # Random fixture offsets can put the first IK pass close to
-                    # the closure tolerance.  Refine the same continuous
-                    # solution once before closing; do not relax the physical
-                    # grasp gate.
+                    # Refine the same continuous multi-site IK solution
+                    # before closing without relaxing the physical gate.
                     demo.apply_single_arm_pose(
                         model,
                         data,
@@ -2047,14 +2405,15 @@ def main() -> None:
                         step_duration,
                         "approach",
                     )
+                demo.set_actuator_targets_from_qpos(model, data)
             if local_u >= demo.GRASP_CLOSE_END:
                 closed_value = 0.003 * demo.ROBOT_SCALE
                 open_value = 0.020 * demo.ROBOT_SCALE
-                if local_u < STEWART_RELEASE_START_U:
+                if local_u < STEWART_CLEAR_END_U:
                     stewart_clip_value = closed_value
                 elif local_u < STEWART_RELEASE_END_U:
                     release_u = demo.smoothstep(
-                        (local_u - STEWART_RELEASE_START_U) / (STEWART_RELEASE_END_U - STEWART_RELEASE_START_U)
+                        (local_u - STEWART_CLEAR_END_U) / (STEWART_RELEASE_END_U - STEWART_CLEAR_END_U)
                     )
                     stewart_clip_value = float(demo.lerp(np.array([closed_value]), np.array([open_value]), release_u)[0])
                 else:
@@ -2072,23 +2431,46 @@ def main() -> None:
             actual_strut_site = combo_stewart_grasp_sites["upper" if selected_arm == "arm2" else "lower"]
             grasp_error = float(np.linalg.norm(data.site_xpos[active_grip_site] - data.site_xpos[actual_strut_site]))
             context["grasp_validation_error_m"] = min(float(context["grasp_validation_error_m"]), grasp_error)
-            if local_u >= demo.GRASP_CLOSE_END and local_u < STEWART_RELEASE_END_U and not context["grasp_latched"]:
+            if local_u >= demo.GRASP_TOUCH_END and local_u < STEWART_RELEASE_START_U and not context["grasp_latched"]:
                 if grasp_error <= 0.035:
                     activate_combo_grasp_constraint(model, data, selected_arm)
                     context["grasp_latched"] = True
                     context["grasp_ever_latched"] = True
-                elif local_u > demo.GRASP_CLOSE_END + 0.04:
-                    if not context["grasp_warning_printed"]:
-                        print(f"WARNING: Stewart 原有支链杆未进入夹爪闭合区: step={step.key}, error={grasp_error:.4f} m")
-                        context["grasp_warning_printed"] = True
-            if context["grasp_latched"] and local_u >= STEWART_RELEASE_END_U:
+            if context["grasp_latched"] and local_u >= demo.INSTALL_END:
+                # Damp only the final descent.  Damping the transfer itself
+                # makes the payload lag behind the wrist, while carrying its
+                # downward momentum into placement causes support penetration.
                 for joint_name in ("combo_stewart_x", "combo_stewart_y", "combo_stewart_z", "combo_stewart_yaw"):
                     joint_id = demo.name_id(model, demo.mujoco.mjtObj.mjOBJ_JOINT, joint_name)
-                    data.qvel[int(model.jnt_dofadr[joint_id])] = 0.0
-                deactivate_combo_grasp_constraints(model, data)
-                context["grasp_latched"] = False
-            for _ in range(8):
-                demo.mujoco.mj_step(model, data)
+                    dof_id = int(model.jnt_dofadr[joint_id])
+                    data.qvel[dof_id] *= 0.15
+            if local_u < STEWART_RELEASE_START_U:
+                for _ in range(8):
+                    demo.mujoco.mj_step(model, data)
+                if local_u >= demo.GRASP_TOUCH_END and not context["grasp_latched"]:
+                    demo.mujoco.mj_forward(model, data)
+                    settled_grasp_error = float(
+                        np.linalg.norm(
+                            data.site_xpos[active_grip_site]
+                            - data.site_xpos[actual_strut_site]
+                        )
+                    )
+                    context["grasp_validation_error_m"] = min(
+                        float(context["grasp_validation_error_m"]),
+                        settled_grasp_error,
+                    )
+                    if settled_grasp_error <= 0.035:
+                        activate_combo_grasp_constraint(model, data, selected_arm)
+                        context["grasp_latched"] = True
+                        context["grasp_ever_latched"] = True
+                    elif local_u > demo.GRASP_CLOSE_END + 0.04 and not context["grasp_warning_printed"]:
+                        print(
+                            "WARNING: Stewart 原有支链杆未进入夹爪闭合区: "
+                            f"step={step.key}, error={settled_grasp_error:.4f} m"
+                        )
+                        context["grasp_warning_printed"] = True
+            else:
+                demo.mujoco.mj_forward(model, data)
         else:
             carried_pos = transported_frame_pose(context, local_t, step_duration, platform_z)
             set_free_pose_yaw(model, data, "carried_frame_free", carried_pos, float(context["yaw_rad"]))
@@ -2096,8 +2478,24 @@ def main() -> None:
             upper_target = data.site_xpos[upper_grasp_site].copy() + perception_delta
             lower_target = data.site_xpos[lower_grasp_site].copy() + perception_delta
             center_target = data.site_xpos[grasp_center_site].copy() + perception_delta
+            robot_xy_now = mobile_robot_xy(context, local_u, step_duration, platform_z)
+            grip_outward = robot_xy_now - center_target[:2]
+            grip_outward /= max(1e-9, float(np.linalg.norm(grip_outward)))
+            combo_wrist_clearance = 0.050 if args.include_stewart else 0.0
+            upper_target[:2] += grip_outward * combo_wrist_clearance
+            lower_target[:2] += grip_outward * combo_wrist_clearance
             if local_u < BASE_REPOSITION_END_U:
                 pass
+            elif local_u >= demo.RELEASE_END:
+                if "release_start_qpos" not in context:
+                    context["release_start_qpos"] = data.qpos.copy()
+                interpolate_robot_joint_state(
+                    model,
+                    data,
+                    np.asarray(context["release_start_qpos"], dtype=float),
+                    safe_reposition_qpos,
+                    (local_u - demo.RELEASE_END) / (1.0 - demo.RELEASE_END),
+                )
             elif args.grasp_mode == "single_auto":
                 selected_arm = str(context["selected_arm"])
                 active_target = upper_target if selected_arm == "arm2" else lower_target
@@ -2145,6 +2543,79 @@ def main() -> None:
                 static_frame_geoms,
             )
         static_clearance, static_clearance_pair = context["last_collision_audit"]
+        if frame % 6 == 0 or "last_self_collision_audit" not in context or local_u >= 0.995:
+            context["last_self_collision_audit"] = min_robot_self_clearance(
+                model,
+                data,
+                robot_base_self_geoms,
+                arm2_self_geoms,
+                arm4_self_geoms,
+            )
+        self_clearance, self_clearance_pair = context["last_self_collision_audit"]
+        active_payload_geoms = (
+            combo_stewart_visual_geoms
+            if context["part_kind"] == "stewart"
+            else carried_visual_geoms
+        )
+        allowed_grasp_pairs: set[tuple[int, int]] = set()
+        release_end = STEWART_RELEASE_END_U if context["part_kind"] == "stewart" else demo.RELEASE_END
+        if demo.GRASP_APPROACH_END <= local_u < release_end:
+            selected_arms = (
+                [str(context["selected_arm"])]
+                if context["part_kind"] == "stewart" or args.grasp_mode == "single_auto"
+                else list(demo.PRIMARY_ARMS)
+            )
+            if context["part_kind"] == "stewart":
+                grasp_geom_name = f"combo_carried_stewart_leg_{demo.STEWART_GRASP_LEG_INDEX + 1}"
+                grasp_geom_id = demo.mujoco.mj_name2id(
+                    model,
+                    demo.mujoco.mjtObj.mjOBJ_GEOM,
+                    grasp_geom_name,
+                )
+                allowed_payload_geoms = [] if grasp_geom_id < 0 else [int(grasp_geom_id)]
+            else:
+                active_object_sites = (
+                    [upper_object_site]
+                    if str(context["selected_arm"]) == "arm2"
+                    else [lower_object_site]
+                ) if args.grasp_mode == "single_auto" else [upper_object_site, lower_object_site]
+                allowed_payload_geoms = [
+                    payload_geom
+                    for payload_geom in active_payload_geoms
+                    if any(
+                        float(
+                            np.linalg.norm(data.geom_xpos[payload_geom] - data.site_xpos[site_id])
+                            - model.geom_rbound[payload_geom]
+                        )
+                        <= 0.025
+                        for site_id in active_object_sites
+                    )
+                ]
+            allowed_grasp_pairs = {
+                (finger_geom, payload_geom)
+                for arm in selected_arms
+                for finger_geom in (
+                    finger_geoms_by_arm[arm]
+                    if context["part_kind"] == "stewart"
+                    else end_effector_geoms_by_arm[arm]
+                )
+                for payload_geom in allowed_payload_geoms
+            }
+        if (
+            frame % 6 == 0
+            or "last_active_payload_collision_audit" not in context
+            or local_u >= release_end
+        ):
+            context["last_active_payload_collision_audit"] = min_exact_geom_clearance(
+                model,
+                data,
+                manipulator_geoms,
+                active_payload_geoms,
+                excluded_pairs=allowed_grasp_pairs,
+            )
+        active_payload_clearance, active_payload_clearance_pair = context[
+            "last_active_payload_collision_audit"
+        ]
         if local_u < TRANSFER_END_U:
             if frame % 6 == 0 or "last_payload_collision_audit" not in context:
                 payload_geoms = combo_stewart_visual_geoms if context["part_kind"] == "stewart" else carried_visual_geoms
@@ -2194,8 +2665,12 @@ def main() -> None:
             "path_shortcuts_accepted": context["path_planning"]["shortcuts_accepted"],
             "manipulator_static_frame_clearance_m": float(static_clearance),
             "manipulator_static_frame_clearance_pair": static_clearance_pair,
+            "robot_self_clearance_m": float(self_clearance),
+            "robot_self_clearance_pair": self_clearance_pair,
             "payload_static_frame_clearance_m": float(payload_clearance),
             "payload_static_frame_clearance_pair": payload_clearance_pair,
+            "manipulator_active_payload_clearance_m": float(active_payload_clearance),
+            "manipulator_active_payload_clearance_pair": active_payload_clearance_pair,
             "endpoint_a_xy_error_m": float(endpoint_errors[0]),
             "endpoint_b_xy_error_m": float(endpoint_errors[1]),
             "distance_to_install_pose_m": install_distance,
@@ -2300,6 +2775,12 @@ def main() -> None:
             key=lambda row: float(row["manipulator_static_frame_clearance_m"]),
             default=None,
         )
+        self_clearances = [float(row["robot_self_clearance_m"]) for row in step_rows]
+        min_self_row = min(
+            step_rows,
+            key=lambda row: float(row["robot_self_clearance_m"]),
+            default=None,
+        )
         payload_clearances = [
             float(row["payload_static_frame_clearance_m"])
             for row in step_rows
@@ -2308,6 +2789,15 @@ def main() -> None:
         min_payload_row = min(
             (row for row in step_rows if float(row["payload_static_frame_clearance_m"]) < 900.0),
             key=lambda row: float(row["payload_static_frame_clearance_m"]),
+            default=None,
+        )
+        active_payload_clearances = [
+            float(row["manipulator_active_payload_clearance_m"])
+            for row in step_rows
+        ]
+        min_active_payload_row = min(
+            step_rows,
+            key=lambda row: float(row["manipulator_active_payload_clearance_m"]),
             default=None,
         )
         final = step_rows[-1]
@@ -2347,9 +2837,27 @@ def main() -> None:
                 "min_manipulator_clearance_pair": ""
                 if min_manipulator_row is None
                 else min_manipulator_row["manipulator_static_frame_clearance_pair"],
+                "min_robot_self_clearance_m": min(self_clearances)
+                if self_clearances
+                else 999.0,
+                "min_robot_self_clearance_phase": ""
+                if min_self_row is None
+                else min_self_row["phase"],
+                "min_robot_self_clearance_pair": ""
+                if min_self_row is None
+                else min_self_row["robot_self_clearance_pair"],
                 "min_payload_static_frame_clearance_m": min(payload_clearances) if payload_clearances else 999.0,
                 "min_payload_clearance_phase": "" if min_payload_row is None else min_payload_row["phase"],
                 "min_payload_clearance_pair": "" if min_payload_row is None else min_payload_row["payload_static_frame_clearance_pair"],
+                "min_manipulator_active_payload_clearance_m": min(active_payload_clearances)
+                if active_payload_clearances
+                else 999.0,
+                "min_manipulator_active_payload_clearance_phase": ""
+                if min_active_payload_row is None
+                else min_active_payload_row["phase"],
+                "min_manipulator_active_payload_clearance_pair": ""
+                if min_active_payload_row is None
+                else min_active_payload_row["manipulator_active_payload_clearance_pair"],
                 "true_pickup_offset_x_m": final["true_pickup_offset_x_m"],
                 "true_pickup_offset_y_m": final["true_pickup_offset_y_m"],
                 "true_pickup_offset_z_m": final["true_pickup_offset_z_m"],
@@ -2368,21 +2876,45 @@ def main() -> None:
             }
         )
 
+    trajectory_path = run_dir / "multi_frame_trajectory.csv"
+    metrics_path = run_dir / "multi_frame_metrics.csv"
+    summary_path = run_dir / "multi_frame_summary.json"
+    write_csv(rows, trajectory_path)
+    write_csv(metric_rows, metrics_path)
+
     collision_failures = [
         row
         for row in metric_rows
         if float(row["min_manipulator_static_frame_clearance_m"]) < -0.001
+        or float(row["min_robot_self_clearance_m"]) < -0.001
         or float(row["min_payload_static_frame_clearance_m"]) < -0.001
+        or float(row["min_manipulator_active_payload_clearance_m"]) < -0.001
     ]
     if collision_failures and (args.include_stewart or args.rrt_connect):
         details = ", ".join(
             f"{row['assembly_step']}: robot={float(row['min_manipulator_static_frame_clearance_m']):.4f} m, "
             f"({row['min_manipulator_clearance_phase']}, {row['min_manipulator_clearance_pair']}), "
+            f"self={float(row['min_robot_self_clearance_m']):.4f} m "
+            f"({row['min_robot_self_clearance_phase']}, {row['min_robot_self_clearance_pair']}), "
             f"payload={float(row['min_payload_static_frame_clearance_m']):.4f} m "
-            f"({row['min_payload_clearance_phase']}, {row['min_payload_clearance_pair']})"
+            f"({row['min_payload_clearance_phase']}, {row['min_payload_clearance_pair']}), "
+            f"robot-active-payload={float(row['min_manipulator_active_payload_clearance_m']):.4f} m "
+            f"({row['min_manipulator_active_payload_clearance_phase']}, "
+            f"{row['min_manipulator_active_payload_clearance_pair']})"
             for row in collision_failures
         )
         raise RuntimeError(f"当前状态碰撞检测失败，拒绝输出穿模轨迹: {details}")
+    grasp_failures = [
+        row
+        for row in metric_rows
+        if row["part_kind"] == "stewart" and not bool(row["grasp_constraint_succeeded"])
+    ]
+    if grasp_failures:
+        details = ", ".join(
+            f"{row['assembly_step']}: min_grip_error={float(row['grasp_validation_error_m']):.4f} m"
+            for row in grasp_failures
+        )
+        raise RuntimeError(f"Stewart 原有支链杆未被夹爪真实夹住，装配已停止: {details}")
     execution_failures = [row for row in metric_rows if row["ik_status"] != STATUS_OK]
     if execution_failures:
         details = ", ".join(
@@ -2403,13 +2935,8 @@ def main() -> None:
         )
         raise RuntimeError(f"Stewart 平台中心未到位，拒绝输出伪成功结果: {details}")
 
-    trajectory_path = run_dir / "multi_frame_trajectory.csv"
-    metrics_path = run_dir / "multi_frame_metrics.csv"
-    summary_path = run_dir / "multi_frame_summary.json"
     chart_path = write_chart(metric_rows, run_dir)
     report_path_md = run_dir / "multi_frame_report.md"
-    write_csv(rows, trajectory_path)
-    write_csv(metric_rows, metrics_path)
     summary = {
         "run_id": run_id,
         "run_directory": str(run_dir),
@@ -2433,7 +2960,7 @@ def main() -> None:
         "shortcut": bool(args.shortcut),
         "include_stewart": bool(args.include_stewart),
         "assembly_pattern": "frame -> Stewart -> frame -> Stewart" if args.include_stewart else "frame only",
-        "stewart_grasp_model": "single-arm closure gate on an existing Stewart strut plus MuJoCo point constraint; one-third fixed-platform proxy; x/y/z/yaw load joints",
+        "stewart_grasp_model": "single-arm closure gate on an existing Stewart strut plus MuJoCo point constraint; runtime-scaled fixed-platform proxy; x/y/z/yaw load joints",
         "stewart_model_urdf": str(demo.STEWART_URDF),
         "stewart_mesh_source": str(demo.STEWART_MESH),
         "stewart_scale": float(args.stewart_scale),
@@ -2442,7 +2969,11 @@ def main() -> None:
         "collision_audit": {
             "method": "MuJoCo mj_geomDistance",
             "penetration_tolerance_m": 0.001,
-            "checks": ["mobile robot and both arms vs visible assembly", "carried payload vs visible assembly before docking"],
+            "checks": [
+                "mobile robot and both arms vs visible assembly",
+                "carried payload vs visible assembly before docking",
+                "mobile robot and both arms vs active carried payload through grasp, transport, release, and transition",
+            ],
             "unsafe_direct_fallback": False,
             "hard_gate_enabled": bool(args.include_stewart or args.rrt_connect),
         },
@@ -2522,7 +3053,10 @@ def main() -> None:
         step_index, _local_t, local_u = frame_for_time(args.duration * cached_frame / (frames - 1), args.duration, len(contexts))
         set_visual_state(step_index, local_u)
         if args.include_stewart:
-            contact_enabled = contexts[step_index]["part_kind"] == "stewart" and local_u >= STEWART_PLACE_END_U
+            contact_enabled = contexts[step_index]["part_kind"] == "stewart" and (
+                local_u <= STEWART_LIFT_END_U
+                or local_u >= STEWART_PLACE_END_U
+            )
             model.geom_contype[combo_stewart_base_geom] = 1 if contact_enabled else 0
             model.geom_conaffinity[combo_stewart_base_geom] = 1 if contact_enabled else 0
         robot_body = demo.name_id(model, demo.mujoco.mjtObj.mjOBJ_BODY, "robot_on_platform")

@@ -1,0 +1,1479 @@
+{
+  "run_id": "20260830_204154_base_single_mother_continuous_multi_frame_seed629167613",
+  "run_directory": "/home/lyh/my_project/my_project/assembly_demo/output/multi_frame_assembly/runs/20260830_204154_base_single_mother_continuous_multi_frame_seed629167613",
+  "run_mode": "base",
+  "continuous": true,
+  "mother_frame": "single fixed platform_frame",
+  "assembly_topology": "single_mother",
+  "steps": [
+    "upper_left_frame",
+    "upper_left_frame_stewart",
+    "center_frame",
+    "center_frame_stewart",
+    "lower_right_frame",
+    "lower_right_frame_stewart"
+  ],
+  "duration_s": 90.0,
+  "step_duration_s": 15.0,
+  "fps": 60,
+  "frames": 5400,
+  "scene": "/home/lyh/my_project/my_project/assembly_demo/output/multi_frame_assembly/runs/20260830_204154_base_single_mother_continuous_multi_frame_seed629167613/multi_frame_assembly_scene.xml",
+  "camera": "frame_sequence_view",
+  "control_mode": "perception_rl",
+  "policy_type": "ppo",
+  "policy_path": "assembly_demo/output/policies/ppo_best_policy.npz",
+  "grasp_mode": "single_auto",
+  "rrt_connect": true,
+  "rrt_connect_requested": true,
+  "shortcut": true,
+  "include_stewart": true,
+  "assembly_pattern": "frame -> Stewart -> frame -> Stewart",
+  "stewart_grasp_model": "single-arm closure gate on an existing Stewart strut plus MuJoCo point constraint; runtime-scaled fixed-platform proxy; x/y/z/yaw load joints",
+  "stewart_model_urdf": "/home/lyh/my_project/my_project/Stewart_URDF_one_third/stewart_platform_fixed_one_third.urdf",
+  "stewart_mesh_source": "/home/lyh/my_project/my_project/Stewart_URDF_one_third/meshes/stewart_platform.stl",
+  "stewart_scale": 0.125,
+  "stewart_use_cad_mesh": false,
+  "vision_seed": 629167613,
+  "collision_audit": {
+    "method": "MuJoCo mj_geomDistance",
+    "penetration_tolerance_m": 0.001,
+    "checks": [
+      "mobile robot and both arms vs visible assembly",
+      "carried payload vs visible assembly before docking",
+      "mobile robot and both arms vs active carried payload through grasp, transport, release, and transition"
+    ],
+    "unsafe_direct_fallback": false,
+    "hard_gate_enabled": true
+  },
+  "footprint_clearance": [
+    {
+      "pair": [
+        1,
+        2
+      ],
+      "center_distance_m": 0.6266069555541595,
+      "signed_hex_gap_m": 0.00010090222271398807,
+      "hex_overlap": false,
+      "hex_clearance_ok": true
+    },
+    {
+      "pair": [
+        1,
+        3
+      ],
+      "center_distance_m": 0.6266069555541596,
+      "signed_hex_gap_m": 0.00010090222271402771,
+      "hex_overlap": false,
+      "hex_clearance_ok": true
+    },
+    {
+      "pair": [
+        2,
+        3
+      ],
+      "center_distance_m": 1.0853150833958576,
+      "signed_hex_gap_m": 0.31340458115520975,
+      "hex_overlap": false,
+      "hex_clearance_ok": true
+    }
+  ],
+  "metrics": [
+    {
+      "assembly_order": 1,
+      "assembly_step": "upper_left_frame",
+      "assembly_label": "upper-left hex frame",
+      "part_kind": "frame",
+      "control_mode": "perception_rl",
+      "policy_type": "ppo",
+      "grasp_mode": "single_auto",
+      "selected_single_arm": "arm2",
+      "target_port_yaw_deg": 0.0,
+      "child_yaw_deg": 0.0,
+      "path_planning_status": "straight",
+      "path_planning_waypoints": 2,
+      "path_raw_waypoints": 2,
+      "path_greedy_waypoints": 2,
+      "path_shortcut_attempts": 0,
+      "path_shortcuts_accepted": 0,
+      "path_length_m": 1.6371800607754032,
+      "straight_length_m": 1.6371800607754032,
+      "min_manipulator_static_frame_clearance_m": 0.7195809406190173,
+      "min_manipulator_clearance_phase": "insert",
+      "min_manipulator_clearance_pair": "arm2_clipR_moving_grip_pad->platform_v_beijia_外侧梯形3_12",
+      "min_payload_static_frame_clearance_m": 0.2861123584101758,
+      "min_payload_clearance_phase": "insert",
+      "min_payload_clearance_pair": "carried_v_beijia_外侧梯形3_1->platform_v_beijia_外侧梯形3_6",
+      "min_manipulator_active_payload_clearance_m": 0.03776467471708938,
+      "min_manipulator_active_payload_clearance_phase": "lift",
+      "min_manipulator_active_payload_clearance_pair": "geom_443->carried_v_beijia_外侧梯形3_2",
+      "true_pickup_offset_x_m": 0.026,
+      "true_pickup_offset_y_m": -0.018,
+      "true_pickup_offset_z_m": 0.0,
+      "contact_mean_grip_error_m": 0.17880539519383498,
+      "contact_min_grip_error_m": 0.03088953503744055,
+      "final_endpoint_mean_error_m": 3.913118960631649e-06,
+      "rl_pbvs_residual_m": 0.0007758103129754926,
+      "ik_status": "ok",
+      "ik_max_error_m": 0.03088953503744055,
+      "ik_preflight_status": "out_of_workspace_arm_not_in_position",
+      "ik_preflight_max_error_m": 0.18601662946685957,
+      "grasp_constraint_succeeded": false,
+      "grasp_validation_error_m": ""
+    },
+    {
+      "assembly_order": 2,
+      "assembly_step": "upper_left_frame_stewart",
+      "assembly_label": "Stewart platform on upper_left_frame",
+      "part_kind": "stewart",
+      "control_mode": "perception_rl",
+      "policy_type": "ppo",
+      "grasp_mode": "single_auto",
+      "selected_single_arm": "arm2",
+      "target_port_yaw_deg": 0.0,
+      "child_yaw_deg": 0.0,
+      "path_planning_status": "straight_plus_guarded_final_approach",
+      "path_planning_waypoints": 3,
+      "path_raw_waypoints": 2,
+      "path_greedy_waypoints": 2,
+      "path_shortcut_attempts": 0,
+      "path_shortcuts_accepted": 0,
+      "path_length_m": 2.7191244530943184,
+      "straight_length_m": 2.7044529371063355,
+      "min_manipulator_static_frame_clearance_m": 0.03563152807397964,
+      "min_manipulator_clearance_phase": "close_grippers",
+      "min_manipulator_clearance_pair": "arm2_clipL_moving_grip_pad->combo_stewart_supply_tray_floor",
+      "min_payload_static_frame_clearance_m": 0.0018242640389237487,
+      "min_payload_clearance_phase": "lift",
+      "min_payload_clearance_pair": "combo_carried_stewart_base_plate->combo_stewart_supply_tray_floor",
+      "min_manipulator_active_payload_clearance_m": 0.0014695289521356285,
+      "min_manipulator_active_payload_clearance_phase": "contact_rod",
+      "min_manipulator_active_payload_clearance_pair": "arm2_clipR_moving_grip_pad->combo_carried_stewart_joint_top_2",
+      "true_pickup_offset_x_m": 0.026,
+      "true_pickup_offset_y_m": -0.018,
+      "true_pickup_offset_z_m": 0.0,
+      "contact_mean_grip_error_m": 0.12302062839020451,
+      "contact_min_grip_error_m": 0.011074836292174506,
+      "final_endpoint_mean_error_m": 0.005661895024333537,
+      "rl_pbvs_residual_m": 0.0010821497390061487,
+      "ik_status": "ok",
+      "ik_max_error_m": 0.011074836292174506,
+      "ik_preflight_status": "ok",
+      "ik_preflight_max_error_m": 0.043655203459801895,
+      "grasp_constraint_succeeded": true,
+      "grasp_validation_error_m": 0.006579016568822267
+    },
+    {
+      "assembly_order": 3,
+      "assembly_step": "center_frame",
+      "assembly_label": "center hex frame",
+      "part_kind": "frame",
+      "control_mode": "perception_rl",
+      "policy_type": "ppo",
+      "grasp_mode": "single_auto",
+      "selected_single_arm": "arm2",
+      "target_port_yaw_deg": 59.99999999999999,
+      "child_yaw_deg": 59.99999999999999,
+      "path_planning_status": "rrt_connect",
+      "path_planning_waypoints": 3,
+      "path_raw_waypoints": 13,
+      "path_greedy_waypoints": 3,
+      "path_shortcut_attempts": 120,
+      "path_shortcuts_accepted": 15,
+      "path_length_m": 2.31603927168743,
+      "straight_length_m": 2.3123439752150152,
+      "min_manipulator_static_frame_clearance_m": 0.38990125874006143,
+      "min_manipulator_clearance_phase": "pregrasp",
+      "min_manipulator_clearance_pair": "geom_421->upper_left_frame_target_v_beijia_外侧梯形3_12",
+      "min_payload_static_frame_clearance_m": 0.12274480070495097,
+      "min_payload_clearance_phase": "approach_install",
+      "min_payload_clearance_pair": "carried_v_beijia_外侧梯形3_1->installed_stewart_1_top_plate",
+      "min_manipulator_active_payload_clearance_m": 0.04140021297781821,
+      "min_manipulator_active_payload_clearance_phase": "align",
+      "min_manipulator_active_payload_clearance_pair": "geom_418->carried_v_beijia_外侧横杆3_13",
+      "true_pickup_offset_x_m": 0.026,
+      "true_pickup_offset_y_m": -0.018,
+      "true_pickup_offset_z_m": 0.0,
+      "contact_mean_grip_error_m": 0.16903525854356363,
+      "contact_min_grip_error_m": 0.03209823664515323,
+      "final_endpoint_mean_error_m": 3.9131189606226785e-06,
+      "rl_pbvs_residual_m": 0.0013271764834582038,
+      "ik_status": "ok",
+      "ik_max_error_m": 0.03209823664515323,
+      "ik_preflight_status": "out_of_workspace_arm_not_in_position",
+      "ik_preflight_max_error_m": 0.16578363859917844,
+      "grasp_constraint_succeeded": false,
+      "grasp_validation_error_m": ""
+    },
+    {
+      "assembly_order": 4,
+      "assembly_step": "center_frame_stewart",
+      "assembly_label": "Stewart platform on center_frame",
+      "part_kind": "stewart",
+      "control_mode": "perception_rl",
+      "policy_type": "ppo",
+      "grasp_mode": "single_auto",
+      "selected_single_arm": "arm2",
+      "target_port_yaw_deg": 59.99999999999999,
+      "child_yaw_deg": 59.99999999999999,
+      "path_planning_status": "straight_plus_guarded_final_approach",
+      "path_planning_waypoints": 3,
+      "path_raw_waypoints": 2,
+      "path_greedy_waypoints": 2,
+      "path_shortcut_attempts": 0,
+      "path_shortcuts_accepted": 0,
+      "path_length_m": 3.409359169377324,
+      "straight_length_m": 3.26116727329756,
+      "min_manipulator_static_frame_clearance_m": 0.03466216109764354,
+      "min_manipulator_clearance_phase": "close_grippers",
+      "min_manipulator_clearance_pair": "arm2_clipL_moving_grip_pad->combo_stewart_supply_tray_floor",
+      "min_payload_static_frame_clearance_m": 0.0025765695622663354,
+      "min_payload_clearance_phase": "lift",
+      "min_payload_clearance_pair": "combo_carried_stewart_base_plate->combo_stewart_supply_tray_floor",
+      "min_manipulator_active_payload_clearance_m": 0.0005962612180584609,
+      "min_manipulator_active_payload_clearance_phase": "contact_rod",
+      "min_manipulator_active_payload_clearance_pair": "arm2_clipR_moving_grip_pad->combo_carried_stewart_top_plate",
+      "true_pickup_offset_x_m": 0.026,
+      "true_pickup_offset_y_m": -0.018,
+      "true_pickup_offset_z_m": 0.0,
+      "contact_mean_grip_error_m": 0.12321400657651758,
+      "contact_min_grip_error_m": 0.011208856169359037,
+      "final_endpoint_mean_error_m": 0.005782501321225084,
+      "rl_pbvs_residual_m": 0.0021144196704699584,
+      "ik_status": "ok",
+      "ik_max_error_m": 0.011208856169359037,
+      "ik_preflight_status": "ok",
+      "ik_preflight_max_error_m": 0.043658426081274626,
+      "grasp_constraint_succeeded": true,
+      "grasp_validation_error_m": 0.0071764046749475
+    },
+    {
+      "assembly_order": 5,
+      "assembly_step": "lower_right_frame",
+      "assembly_label": "lower-right hex frame",
+      "part_kind": "frame",
+      "control_mode": "perception_rl",
+      "policy_type": "ppo",
+      "grasp_mode": "single_auto",
+      "selected_single_arm": "arm2",
+      "target_port_yaw_deg": -59.99999999999999,
+      "child_yaw_deg": -59.99999999999999,
+      "path_planning_status": "straight",
+      "path_planning_waypoints": 2,
+      "path_raw_waypoints": 2,
+      "path_greedy_waypoints": 2,
+      "path_shortcut_attempts": 0,
+      "path_shortcuts_accepted": 0,
+      "path_length_m": 2.435954009283137,
+      "straight_length_m": 2.435954009283137,
+      "min_manipulator_static_frame_clearance_m": 0.38310602443987746,
+      "min_manipulator_clearance_phase": "close_grippers",
+      "min_manipulator_clearance_pair": "arm2_clipR_moving_grip_pad->combo_stewart_supply_tray_left_rail",
+      "min_payload_static_frame_clearance_m": 0.15125749465068092,
+      "min_payload_clearance_phase": "approach_install",
+      "min_payload_clearance_pair": "carried_v_beijia_外侧梯形3_9->installed_stewart_1_top_plate",
+      "min_manipulator_active_payload_clearance_m": 0.0006268710067983843,
+      "min_manipulator_active_payload_clearance_phase": "lift",
+      "min_manipulator_active_payload_clearance_pair": "geom_433->carried_v_beijia_外侧横杆3_13",
+      "true_pickup_offset_x_m": 0.026,
+      "true_pickup_offset_y_m": -0.018,
+      "true_pickup_offset_z_m": 0.0,
+      "contact_mean_grip_error_m": 0.16278763848870215,
+      "contact_min_grip_error_m": 0.024716192666648183,
+      "final_endpoint_mean_error_m": 3.9131189606144504e-06,
+      "rl_pbvs_residual_m": 0.000889161297309051,
+      "ik_status": "ok",
+      "ik_max_error_m": 0.024716192666648183,
+      "ik_preflight_status": "out_of_workspace_arm_not_in_position",
+      "ik_preflight_max_error_m": 0.1468449792668486,
+      "grasp_constraint_succeeded": false,
+      "grasp_validation_error_m": ""
+    },
+    {
+      "assembly_order": 6,
+      "assembly_step": "lower_right_frame_stewart",
+      "assembly_label": "Stewart platform on lower_right_frame",
+      "part_kind": "stewart",
+      "control_mode": "perception_rl",
+      "policy_type": "ppo",
+      "grasp_mode": "single_auto",
+      "selected_single_arm": "arm2",
+      "target_port_yaw_deg": -59.99999999999999,
+      "child_yaw_deg": -59.99999999999999,
+      "path_planning_status": "straight_plus_guarded_final_approach",
+      "path_planning_waypoints": 3,
+      "path_raw_waypoints": 2,
+      "path_greedy_waypoints": 2,
+      "path_shortcut_attempts": 0,
+      "path_shortcuts_accepted": 0,
+      "path_length_m": 2.8692942357888076,
+      "straight_length_m": 2.8220935166999004,
+      "min_manipulator_static_frame_clearance_m": 0.035420522291748385,
+      "min_manipulator_clearance_phase": "close_grippers",
+      "min_manipulator_clearance_pair": "arm2_clipL_moving_grip_pad->combo_stewart_supply_tray_floor",
+      "min_payload_static_frame_clearance_m": 0.0037079118118897338,
+      "min_payload_clearance_phase": "close_grippers",
+      "min_payload_clearance_pair": "combo_carried_stewart_base_plate->combo_stewart_supply_tray_floor",
+      "min_manipulator_active_payload_clearance_m": 0.0026940355455239325,
+      "min_manipulator_active_payload_clearance_phase": "contact_rod",
+      "min_manipulator_active_payload_clearance_pair": "arm2_clipR_moving_grip_pad->combo_carried_stewart_joint_top_2",
+      "true_pickup_offset_x_m": 0.026,
+      "true_pickup_offset_y_m": -0.018,
+      "true_pickup_offset_z_m": 0.0,
+      "contact_mean_grip_error_m": 0.1161534079383139,
+      "contact_min_grip_error_m": 0.011375769902764142,
+      "final_endpoint_mean_error_m": 0.005254743919630462,
+      "rl_pbvs_residual_m": 0.0017815059582270269,
+      "ik_status": "ok",
+      "ik_max_error_m": 0.011375769902764142,
+      "ik_preflight_status": "ok",
+      "ik_preflight_max_error_m": 0.0436650920153181,
+      "grasp_constraint_succeeded": true,
+      "grasp_validation_error_m": 0.007397108412737034
+    }
+  ],
+  "step_contexts": [
+    {
+      "assembly_step": "upper_left_frame",
+      "assembly_order": 1,
+      "part_kind": "frame",
+      "target_offset_xy_m": [
+        5.4999999998806e-07,
+        5.00000000069889e-07
+      ],
+      "final_xy_m": [
+        0.31330355,
+        0.5426575
+      ],
+      "final_pose_m": null,
+      "target_port_yaw_deg": 0.0,
+      "child_yaw_deg": 0.0,
+      "target_edge_xy_m": [
+        [
+          0.0280213,
+          0.345535
+        ],
+        [
+          0.285232,
+          0.197035
+        ]
+      ],
+      "rotated_plug_edge_xy_m": [
+        [
+          -0.285284,
+          -0.197126
+        ],
+        [
+          -0.0280698,
+          -0.345619
+        ]
+      ],
+      "pickup_pose_m": [
+        1.893303,
+        0.24265699999999996,
+        0.385
+      ],
+      "pickup_robot_xy_m": [
+        2.201934354023593,
+        0.6041890882078026
+      ],
+      "install_robot_xy_m": [
+        0.5959349040235932,
+        0.9221895882078026
+      ],
+      "robot_path_xy_m": [
+        [
+          2.201934354023593,
+          0.6041890882078026
+        ],
+        [
+          0.5959349040235932,
+          0.9221895882078026
+        ]
+      ],
+      "path_planning": {
+        "status": "straight",
+        "iterations": 0,
+        "raw_waypoints": 2,
+        "greedy_waypoints": 2,
+        "shortcut_attempts": 0,
+        "shortcuts_accepted": 0,
+        "waypoints": 2,
+        "path_length_m": 1.6371800607754032,
+        "straight_length_m": 1.6371800607754032
+      },
+      "approach_robot_path_xy_m": [
+        [
+          2.201934354023593,
+          0.6041890882078026
+        ]
+      ],
+      "approach_path_planning": {
+        "status": "initial_at_pickup",
+        "waypoints": 1,
+        "path_length_m": 0.0
+      },
+      "payload_path_xy_m": null,
+      "payload_path_planning": {
+        "status": "rigid_with_robot_3d_transfer",
+        "waypoints": 0,
+        "path_length_m": 0.0
+      },
+      "dock_parent_frame": "platform_frame",
+      "dock_relation": "child_to_single_mother_hex_port",
+      "true_pickup_offset_xyz_m": [
+        0.026,
+        -0.018,
+        0.0
+      ],
+      "selected_single_arm": "arm2",
+      "pickup_robot_yaw_deg": -22.0,
+      "install_robot_yaw_deg": -22.0,
+      "arm_selection_scores_m": {
+        "arm2": 0.05930106525616658,
+        "arm4": 0.10636769157348161
+      },
+      "ik_reachability": {
+        "status": "out_of_workspace_arm_not_in_position",
+        "grasp_mode": "single_auto",
+        "selected_single_arm": "arm2",
+        "max_ik_error_m": 0.18601662946685957,
+        "limit_m": 0.08,
+        "samples": [
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.0011161309618670007,
+            "arm4_ik_error_m": 0.0655668916710897,
+            "max_ik_error_m": 0.0011161309618670007,
+            "limit_m": 0.08,
+            "time_s": 3.975
+          },
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.002897720167415465,
+            "arm4_ik_error_m": 0.46305986580630554,
+            "max_ik_error_m": 0.002897720167415465,
+            "limit_m": 0.08,
+            "time_s": 4.8
+          },
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.0013130483840984612,
+            "arm4_ik_error_m": 0.29066211664821257,
+            "max_ik_error_m": 0.0013130483840984612,
+            "limit_m": 0.08,
+            "time_s": 10.5
+          },
+          {
+            "status": "out_of_workspace_arm_not_in_position",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.18601662946685957,
+            "arm4_ik_error_m": 0.3184365830958029,
+            "max_ik_error_m": 0.18601662946685957,
+            "limit_m": 0.08,
+            "time_s": 13.5
+          }
+        ]
+      },
+      "grasp_constraint_succeeded": false,
+      "grasp_validation_error_m": null,
+      "perception": {
+        "policy_type": "ppo",
+        "policy_path": "assembly_demo/output/policies/ppo_best_policy.npz",
+        "raw_xyz_error_m": [
+          0.024793918525930714,
+          -0.015700887350599546,
+          -0.001103342035310706
+        ],
+        "rl_xyz_correction_m": [
+          0.024584005774421727,
+          -0.016866830897387972,
+          -0.0003052722575125088
+        ],
+        "pbvs_xyz_correction_m": [
+          0.025288328899761518,
+          -0.018260445900554187,
+          0.00016605366508752275
+        ],
+        "residual_after_correction_xyz_m": [
+          0.0007116711002384812,
+          0.0002604459005541883,
+          -0.00016605366508752275
+        ],
+        "pbvs_steps": 5
+      }
+    },
+    {
+      "assembly_step": "upper_left_frame_stewart",
+      "assembly_order": 2,
+      "part_kind": "stewart",
+      "target_offset_xy_m": [
+        5.4999999998806e-07,
+        5.00000000069889e-07
+      ],
+      "final_xy_m": [
+        0.31330355,
+        0.5426575
+      ],
+      "final_pose_m": [
+        0.31330355,
+        0.5426575,
+        0.31187500000000007
+      ],
+      "target_port_yaw_deg": 0.0,
+      "child_yaw_deg": 0.0,
+      "target_edge_xy_m": [
+        [
+          0.31330355,
+          0.5426575
+        ],
+        [
+          0.31330355,
+          0.5426575
+        ]
+      ],
+      "rotated_plug_edge_xy_m": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "pickup_pose_m": [
+        2.5300000000000002,
+        2.1,
+        0.022
+      ],
+      "pickup_robot_xy_m": [
+        2.753412281654308,
+        2.615211127738397
+      ],
+      "install_robot_xy_m": [
+        0.5167007931108449,
+        1.0949521346583464
+      ],
+      "robot_path_xy_m": [
+        [
+          2.753412281654308,
+          2.615211127738397
+        ],
+        [
+          0.5867007643184978,
+          1.2161957078114325
+        ],
+        [
+          0.5167007931108449,
+          1.0949521346583464
+        ]
+      ],
+      "path_planning": {
+        "status": "straight_plus_guarded_final_approach",
+        "iterations": 0,
+        "raw_waypoints": 2,
+        "greedy_waypoints": 2,
+        "shortcut_attempts": 0,
+        "shortcuts_accepted": 0,
+        "waypoints": 3,
+        "path_length_m": 2.7191244530943184,
+        "straight_length_m": 2.7044529371063355
+      },
+      "approach_robot_path_xy_m": [
+        [
+          0.7959348217597442,
+          1.2685997972166203
+        ],
+        [
+          0.9509549446649079,
+          1.5017708964001768
+        ],
+        [
+          2.753412281654308,
+          2.615211127738397
+        ]
+      ],
+      "approach_path_planning": {
+        "status": "straight",
+        "iterations": 0,
+        "raw_waypoints": 2,
+        "greedy_waypoints": 2,
+        "shortcut_attempts": 0,
+        "shortcuts_accepted": 0,
+        "waypoints": 2,
+        "path_length_m": 2.398632011565347
+      },
+      "payload_path_xy_m": null,
+      "payload_path_planning": null,
+      "dock_parent_frame": "upper_left_frame",
+      "dock_relation": "stewart_center_to_frame_top_hex_center",
+      "true_pickup_offset_xyz_m": [
+        0.026,
+        -0.018,
+        0.0
+      ],
+      "selected_single_arm": "arm2",
+      "pickup_robot_yaw_deg": -139.99998639366981,
+      "install_robot_yaw_deg": -139.99998639366981,
+      "arm_selection_scores_m": {
+        "arm2": 0.043655203459801895,
+        "arm4": 0.3742575960516119
+      },
+      "ik_reachability": {
+        "status": "ok",
+        "grasp_mode": "single_auto",
+        "selected_single_arm": "arm2",
+        "max_ik_error_m": 0.043655203459801895,
+        "limit_m": 0.08,
+        "samples": [
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.010828035873721586,
+            "arm4_ik_error_m": 1.179094754639883,
+            "max_ik_error_m": 0.010828035873721586,
+            "limit_m": 0.08,
+            "time_s": 3.975
+          },
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.011286379025762263,
+            "arm4_ik_error_m": 1.179094754639883,
+            "max_ik_error_m": 0.011286379025762263,
+            "limit_m": 0.08,
+            "time_s": 4.8
+          },
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.0004037586219380654,
+            "arm4_ik_error_m": 1.1582501714424125,
+            "max_ik_error_m": 0.0004037586219380654,
+            "limit_m": 0.08,
+            "time_s": 10.5
+          },
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.043655203459801895,
+            "arm4_ik_error_m": 1.1518921690109791,
+            "max_ik_error_m": 0.043655203459801895,
+            "limit_m": 0.08,
+            "time_s": 13.5
+          }
+        ]
+      },
+      "grasp_constraint_succeeded": true,
+      "grasp_validation_error_m": 0.006579016568822267,
+      "perception": {
+        "policy_type": "ppo",
+        "policy_path": "assembly_demo/output/policies/ppo_best_policy.npz",
+        "raw_xyz_error_m": [
+          0.023708649722424813,
+          -0.017555328182102148,
+          0.004613406119583795
+        ],
+        "rl_xyz_correction_m": [
+          0.02350173975842496,
+          -0.018722067529051666,
+          0.0053730381184529455
+        ],
+        "pbvs_xyz_correction_m": [
+          0.0262937037121019,
+          -0.018551393002243725,
+          -0.0008836016886614062
+        ],
+        "residual_after_correction_xyz_m": [
+          -0.0002937037121019011,
+          0.0005513930022437268,
+          0.0008836016886614062
+        ],
+        "pbvs_steps": 5
+      }
+    },
+    {
+      "assembly_step": "center_frame",
+      "assembly_order": 3,
+      "part_kind": "frame",
+      "target_offset_xy_m": [
+        -0.6266064055541539,
+        5.83395848186008e-07
+      ],
+      "final_xy_m": [
+        -0.3133034055541539,
+        0.5426575833958481
+      ],
+      "final_pose_m": null,
+      "target_port_yaw_deg": 59.99999999999999,
+      "child_yaw_deg": 59.99999999999999,
+      "target_edge_xy_m": [
+        [
+          -0.28523143789665595,
+          0.19703465764706493
+        ],
+        [
+          -0.02802131543466683,
+          0.345535657972243
+        ]
+      ],
+      "rotated_plug_edge_xy_m": [
+        [
+          0.02807412374641122,
+          -0.3456261912932398
+        ],
+        [
+          0.2852799340305739,
+          -0.19711865987914848
+        ]
+      ],
+      "pickup_pose_m": [
+        1.893303,
+        1.162657,
+        0.385
+      ],
+      "pickup_robot_xy_m": [
+        1.7319342470724832,
+        1.5791889765943263
+      ],
+      "install_robot_xy_m": [
+        -0.5006721584816707,
+        0.9771895599901744
+      ],
+      "robot_path_xy_m": [
+        [
+          1.7319342470724832,
+          1.5791889765943263
+        ],
+        [
+          0.17558568012147588,
+          1.2221947125160622
+        ],
+        [
+          -0.5006721584816707,
+          0.9771895599901744
+        ]
+      ],
+      "path_planning": {
+        "status": "rrt_connect",
+        "iterations": 4,
+        "raw_waypoints": 13,
+        "greedy_waypoints": 3,
+        "shortcut_attempts": 120,
+        "shortcuts_accepted": 15,
+        "waypoints": 3,
+        "path_length_m": 2.31603927168743,
+        "straight_length_m": 2.3123439752150152
+      },
+      "approach_robot_path_xy_m": [
+        [
+          0.7167007108469959,
+          1.4413623436671643
+        ],
+        [
+          0.8313616645030912,
+          1.6968087484308148
+        ],
+        [
+          1.7319342470724832,
+          1.5791889765943263
+        ]
+      ],
+      "approach_path_planning": {
+        "status": "straight",
+        "iterations": 0,
+        "raw_waypoints": 2,
+        "greedy_waypoints": 2,
+        "shortcut_attempts": 0,
+        "shortcuts_accepted": 0,
+        "waypoints": 2,
+        "path_length_m": 1.1882210013001084
+      },
+      "payload_path_xy_m": null,
+      "payload_path_planning": {
+        "status": "rigid_with_robot_3d_transfer",
+        "waypoints": 0,
+        "path_length_m": 0.0
+      },
+      "dock_parent_frame": "platform_frame",
+      "dock_relation": "child_to_single_mother_hex_port",
+      "true_pickup_offset_xyz_m": [
+        0.026,
+        -0.018,
+        0.0
+      ],
+      "selected_single_arm": "arm2",
+      "pickup_robot_yaw_deg": 29.999999999999993,
+      "install_robot_yaw_deg": 29.999999999999993,
+      "arm_selection_scores_m": {
+        "arm2": 0.030672192709212877,
+        "arm4": 0.1750353411542091
+      },
+      "ik_reachability": {
+        "status": "out_of_workspace_arm_not_in_position",
+        "grasp_mode": "single_auto",
+        "selected_single_arm": "arm2",
+        "max_ik_error_m": 0.16578363859917844,
+        "limit_m": 0.08,
+        "samples": [
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.001123066944487932,
+            "arm4_ik_error_m": 0.18022032865602386,
+            "max_ik_error_m": 0.001123066944487932,
+            "limit_m": 0.08,
+            "time_s": 3.975
+          },
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.002455935765782016,
+            "arm4_ik_error_m": 0.3522559737359297,
+            "max_ik_error_m": 0.002455935765782016,
+            "limit_m": 0.08,
+            "time_s": 4.8
+          },
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.0012256274796033316,
+            "arm4_ik_error_m": 0.18359022566630326,
+            "max_ik_error_m": 0.0012256274796033316,
+            "limit_m": 0.08,
+            "time_s": 10.5
+          },
+          {
+            "status": "out_of_workspace_arm_not_in_position",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.16578363859917844,
+            "arm4_ik_error_m": 0.40180043455250314,
+            "max_ik_error_m": 0.16578363859917844,
+            "limit_m": 0.08,
+            "time_s": 13.5
+          }
+        ]
+      },
+      "grasp_constraint_succeeded": false,
+      "grasp_validation_error_m": null,
+      "perception": {
+        "policy_type": "ppo",
+        "policy_path": "assembly_demo/output/policies/ppo_best_policy.npz",
+        "raw_xyz_error_m": [
+          0.026953619899444448,
+          -0.020865788563000587,
+          0.003512669475117025
+        ],
+        "rl_xyz_correction_m": [
+          0.02675181452336848,
+          -0.022012272087460323,
+          0.0042937260807726415
+        ],
+        "pbvs_xyz_correction_m": [
+          0.026135905522529167,
+          -0.019319515446709037,
+          4.249815392232275e-05
+        ],
+        "residual_after_correction_xyz_m": [
+          -0.0001359055225291679,
+          0.001319515446709038,
+          -4.249815392232275e-05
+        ],
+        "pbvs_steps": 5
+      }
+    },
+    {
+      "assembly_step": "center_frame_stewart",
+      "assembly_order": 4,
+      "part_kind": "stewart",
+      "target_offset_xy_m": [
+        -0.6266064055541539,
+        5.83395848186008e-07
+      ],
+      "final_xy_m": [
+        -0.3133034055541539,
+        0.5426575833958481
+      ],
+      "final_pose_m": [
+        -0.3133034055541539,
+        0.5426575833958481,
+        0.319875
+      ],
+      "target_port_yaw_deg": 59.99999999999999,
+      "child_yaw_deg": 59.99999999999999,
+      "target_edge_xy_m": [
+        [
+          -0.3133034055541539,
+          0.5426575833958481
+        ],
+        [
+          -0.3133034055541539,
+          0.5426575833958481
+        ]
+      ],
+      "rotated_plug_edge_xy_m": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "pickup_pose_m": [
+        2.5300000000000002,
+        2.1,
+        0.022
+      ],
+      "pickup_robot_xy_m": [
+        2.1929317586251535,
+        2.5195696148008784
+      ],
+      "install_robot_xy_m": [
+        -0.6899059679867047,
+        0.9949520803187326
+      ],
+      "robot_path_xy_m": [
+        [
+          2.1929317586251535,
+          2.5195696148008784
+        ],
+        [
+          -0.7599059967790478,
+          1.1161956202252823
+        ],
+        [
+          -0.6899059679867047,
+          0.9949520803187326
+        ]
+      ],
+      "path_planning": {
+        "status": "straight_plus_guarded_final_approach",
+        "iterations": 0,
+        "raw_waypoints": 2,
+        "greedy_waypoints": 2,
+        "shortcut_attempts": 0,
+        "shortcuts_accepted": 0,
+        "waypoints": 3,
+        "path_length_m": 3.409359169377324,
+        "straight_length_m": 3.26116727329756
+      },
+      "approach_robot_path_xy_m": [
+        [
+          -0.7006722407455083,
+          1.323599674008888
+        ],
+        [
+          -0.8250942746142274,
+          1.5744365881343239
+        ],
+        [
+          2.1929317586251535,
+          2.5195696148008784
+        ]
+      ],
+      "approach_path_planning": {
+        "status": "straight",
+        "iterations": 0,
+        "raw_waypoints": 2,
+        "greedy_waypoints": 2,
+        "shortcut_attempts": 0,
+        "shortcuts_accepted": 0,
+        "waypoints": 2,
+        "path_length_m": 3.4425555450310297
+      },
+      "payload_path_xy_m": null,
+      "payload_path_planning": null,
+      "dock_parent_frame": "center_frame",
+      "dock_relation": "stewart_center_to_frame_top_hex_center",
+      "true_pickup_offset_xyz_m": [
+        0.026,
+        -0.018,
+        0.0
+      ],
+      "selected_single_arm": "arm2",
+      "pickup_robot_yaw_deg": -79.99998639366984,
+      "install_robot_yaw_deg": -79.99998639366984,
+      "arm_selection_scores_m": {
+        "arm2": 0.043658426081274626,
+        "arm4": 0.33413457288378884
+      },
+      "ik_reachability": {
+        "status": "ok",
+        "grasp_mode": "single_auto",
+        "selected_single_arm": "arm2",
+        "max_ik_error_m": 0.043658426081274626,
+        "limit_m": 0.08,
+        "samples": [
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.010640182922248132,
+            "arm4_ik_error_m": 1.1797426391043873,
+            "max_ik_error_m": 0.010640182922248132,
+            "limit_m": 0.08,
+            "time_s": 3.975
+          },
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.010894814007034256,
+            "arm4_ik_error_m": 1.1797426391043873,
+            "max_ik_error_m": 0.010894814007034256,
+            "limit_m": 0.08,
+            "time_s": 4.8
+          },
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.0003213349378307046,
+            "arm4_ik_error_m": 1.159383665303365,
+            "max_ik_error_m": 0.0003213349378307046,
+            "limit_m": 0.08,
+            "time_s": 10.5
+          },
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.043658426081274626,
+            "arm4_ik_error_m": 1.1516635107297764,
+            "max_ik_error_m": 0.043658426081274626,
+            "limit_m": 0.08,
+            "time_s": 13.5
+          }
+        ]
+      },
+      "grasp_constraint_succeeded": true,
+      "grasp_validation_error_m": 0.0071764046749475,
+      "perception": {
+        "policy_type": "ppo",
+        "policy_path": "assembly_demo/output/policies/ppo_best_policy.npz",
+        "raw_xyz_error_m": [
+          0.032892942800067715,
+          -0.02024573935210805,
+          -0.0023865167344649177
+        ],
+        "rl_xyz_correction_m": [
+          0.03268965145106906,
+          -0.021360779261209974,
+          -0.0015530951651944232
+        ],
+        "pbvs_xyz_correction_m": [
+          0.025051752025022155,
+          -0.019282878552275205,
+          -0.0013877387869959453
+        ],
+        "residual_after_correction_xyz_m": [
+          0.0009482479749778443,
+          0.001282878552275206,
+          0.0013877387869959453
+        ],
+        "pbvs_steps": 5
+      }
+    },
+    {
+      "assembly_step": "lower_right_frame",
+      "assembly_order": 5,
+      "part_kind": "frame",
+      "target_offset_xy_m": [
+        0.313303955554154,
+        -0.542657083395848
+      ],
+      "final_xy_m": [
+        0.626606955554154,
+        -8.339584797734112e-08
+      ],
+      "final_pose_m": null,
+      "target_port_yaw_deg": -59.99999999999999,
+      "child_yaw_deg": -59.99999999999999,
+      "target_edge_xy_m": [
+        [
+          0.313252737896656,
+          0.14850034235293513
+        ],
+        [
+          0.3132533154346669,
+          -0.14850065797224296
+        ]
+      ],
+      "rotated_plug_edge_xy_m": [
+        [
+          -0.31335812374641125,
+          0.14850019129323974
+        ],
+        [
+          -0.31334973403057387,
+          -0.14850034012085161
+        ]
+      ],
+      "pickup_pose_m": [
+        1.893303,
+        2.082657,
+        0.385
+      ],
+      "pickup_robot_xy_m": [
+        2.38930310695111,
+        2.009657111613477
+      ],
+      "install_robot_xy_m": [
+        1.096607062505264,
+        -0.05499997178237149
+      ],
+      "robot_path_xy_m": [
+        [
+          2.38930310695111,
+          2.009657111613477
+        ],
+        [
+          1.096607062505264,
+          -0.05499997178237149
+        ]
+      ],
+      "path_planning": {
+        "status": "straight",
+        "iterations": 0,
+        "raw_waypoints": 2,
+        "greedy_waypoints": 2,
+        "shortcut_attempts": 0,
+        "shortcuts_accepted": 0,
+        "waypoints": 2,
+        "path_length_m": 2.435954009283137,
+        "straight_length_m": 2.435954009283137
+      },
+      "approach_robot_path_xy_m": [
+        [
+          -0.8899060502505423,
+          1.3413621943374463
+        ],
+        [
+          -1.053798649253218,
+          1.5683846954076004
+        ],
+        [
+          2.38930310695111,
+          2.009657111613477
+        ]
+      ],
+      "approach_path_planning": {
+        "status": "straight",
+        "iterations": 0,
+        "raw_waypoints": 2,
+        "greedy_waypoints": 2,
+        "shortcut_attempts": 0,
+        "shortcuts_accepted": 0,
+        "waypoints": 2,
+        "path_length_m": 3.751263609823014
+      },
+      "payload_path_xy_m": null,
+      "payload_path_planning": {
+        "status": "rigid_with_robot_3d_transfer",
+        "waypoints": 0,
+        "path_length_m": 0.0
+      },
+      "dock_parent_frame": "platform_frame",
+      "dock_relation": "child_to_single_mother_hex_port",
+      "true_pickup_offset_xyz_m": [
+        0.026,
+        -0.018,
+        0.0
+      ],
+      "selected_single_arm": "arm2",
+      "pickup_robot_yaw_deg": -98.0,
+      "install_robot_yaw_deg": -98.0,
+      "arm_selection_scores_m": {
+        "arm2": 0.030838011915035272,
+        "arm4": 0.1672154417901707
+      },
+      "ik_reachability": {
+        "status": "out_of_workspace_arm_not_in_position",
+        "grasp_mode": "single_auto",
+        "selected_single_arm": "arm2",
+        "max_ik_error_m": 0.1468449792668486,
+        "limit_m": 0.08,
+        "samples": [
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.0011423450217887955,
+            "arm4_ik_error_m": 0.2065889533928241,
+            "max_ik_error_m": 0.0011423450217887955,
+            "limit_m": 0.08,
+            "time_s": 3.975
+          },
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.0020976731607385323,
+            "arm4_ik_error_m": 0.31585679789171694,
+            "max_ik_error_m": 0.0020976731607385323,
+            "limit_m": 0.08,
+            "time_s": 4.8
+          },
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.0011304282062618663,
+            "arm4_ik_error_m": 0.1438723470091138,
+            "max_ik_error_m": 0.0011304282062618663,
+            "limit_m": 0.08,
+            "time_s": 10.5
+          },
+          {
+            "status": "out_of_workspace_arm_not_in_position",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.1468449792668486,
+            "arm4_ik_error_m": 0.44617336318987705,
+            "max_ik_error_m": 0.1468449792668486,
+            "limit_m": 0.08,
+            "time_s": 13.5
+          }
+        ]
+      },
+      "grasp_constraint_succeeded": false,
+      "grasp_validation_error_m": null,
+      "perception": {
+        "policy_type": "ppo",
+        "policy_path": "assembly_demo/output/policies/ppo_best_policy.npz",
+        "raw_xyz_error_m": [
+          0.02479304663869253,
+          -0.01959411580673498,
+          -0.001045852023502103
+        ],
+        "rl_xyz_correction_m": [
+          0.024589501794546383,
+          -0.02075890152696501,
+          -0.00023996752461408102
+        ],
+        "pbvs_xyz_correction_m": [
+          0.025265738699566866,
+          -0.01827364942156016,
+          0.0004202191682900094
+        ],
+        "residual_after_correction_xyz_m": [
+          0.0007342613004331332,
+          0.0002736494215601626,
+          -0.0004202191682900094
+        ],
+        "pbvs_steps": 5
+      }
+    },
+    {
+      "assembly_step": "lower_right_frame_stewart",
+      "assembly_order": 6,
+      "part_kind": "stewart",
+      "target_offset_xy_m": [
+        0.313303955554154,
+        -0.542657083395848
+      ],
+      "final_xy_m": [
+        0.626606955554154,
+        -8.339584797734112e-08
+      ],
+      "final_pose_m": [
+        0.626606955554154,
+        -8.339584797734112e-08,
+        0.327875
+      ],
+      "target_port_yaw_deg": -59.99999999999999,
+      "child_yaw_deg": -59.99999999999999,
+      "target_edge_xy_m": [
+        [
+          0.626606955554154,
+          -8.339584797734112e-08
+        ],
+        [
+          0.626606955554154,
+          -8.339584797734112e-08
+        ]
+      ],
+      "rotated_plug_edge_xy_m": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "pickup_pose_m": [
+        2.5300000000000002,
+        2.1,
+        0.022
+      ],
+      "pickup_robot_xy_m": [
+        3.1164805230291552,
+        2.177641512937519
+      ],
+      "install_robot_xy_m": [
+        1.20660676109755,
+        0.10000005433961413
+      ],
+      "robot_path_xy_m": [
+        [
+          3.1164805230291552,
+          2.177641512937519
+        ],
+        [
+          1.3466067610975458,
+          0.10000008758615062
+        ],
+        [
+          1.20660676109755,
+          0.10000005433961413
+        ]
+      ],
+      "path_planning": {
+        "status": "straight_plus_guarded_final_approach",
+        "iterations": 0,
+        "raw_waypoints": 2,
+        "greedy_waypoints": 2,
+        "shortcut_attempts": 0,
+        "shortcuts_accepted": 0,
+        "waypoints": 3,
+        "path_length_m": 2.8692942357888076,
+        "straight_length_m": 2.8220935166999004
+      },
+      "approach_robot_path_xy_m": [
+        [
+          1.4966070625052528,
+          -0.054999876792267234
+        ],
+        [
+          1.7760492192791355,
+          -0.07266569173414658
+        ],
+        [
+          3.1164805230291552,
+          2.177641512937519
+        ]
+      ],
+      "approach_path_planning": {
+        "status": "straight",
+        "iterations": 0,
+        "raw_waypoints": 2,
+        "greedy_waypoints": 2,
+        "shortcut_attempts": 0,
+        "shortcuts_accepted": 0,
+        "waypoints": 2,
+        "path_length_m": 2.8992820763465286
+      },
+      "payload_path_xy_m": null,
+      "payload_path_planning": null,
+      "dock_parent_frame": "lower_right_frame",
+      "dock_relation": "stewart_center_to_frame_top_hex_center",
+      "true_pickup_offset_xyz_m": [
+        0.026,
+        -0.018,
+        0.0
+      ],
+      "selected_single_arm": "arm2",
+      "pickup_robot_yaw_deg": -199.99998639366984,
+      "install_robot_yaw_deg": -199.99998639366984,
+      "arm_selection_scores_m": {
+        "arm2": 0.0436650920153181,
+        "arm4": 0.37009676911622574
+      },
+      "ik_reachability": {
+        "status": "ok",
+        "grasp_mode": "single_auto",
+        "selected_single_arm": "arm2",
+        "max_ik_error_m": 0.0436650920153181,
+        "limit_m": 0.08,
+        "samples": [
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.00841568380214649,
+            "arm4_ik_error_m": 1.1768806535895273,
+            "max_ik_error_m": 0.00841568380214649,
+            "limit_m": 0.08,
+            "time_s": 3.975
+          },
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.008426192584474041,
+            "arm4_ik_error_m": 1.1768806535895273,
+            "max_ik_error_m": 0.008426192584474041,
+            "limit_m": 0.08,
+            "time_s": 4.8
+          },
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.00023569361405643199,
+            "arm4_ik_error_m": 1.1601372618852688,
+            "max_ik_error_m": 0.00023569361405643199,
+            "limit_m": 0.08,
+            "time_s": 10.5
+          },
+          {
+            "status": "ok",
+            "grasp_mode": "single_auto",
+            "selected_single_arm": "arm2",
+            "arm2_ik_error_m": 0.0436650920153181,
+            "arm4_ik_error_m": 1.1514903340111962,
+            "max_ik_error_m": 0.0436650920153181,
+            "limit_m": 0.08,
+            "time_s": 13.5
+          }
+        ]
+      },
+      "grasp_constraint_succeeded": true,
+      "grasp_validation_error_m": 0.007397108412737034,
+      "perception": {
+        "policy_type": "ppo",
+        "policy_path": "assembly_demo/output/policies/ppo_best_policy.npz",
+        "raw_xyz_error_m": [
+          0.024903803678844927,
+          -0.017761625386853108,
+          0.0010810015507733625
+        ],
+        "rl_xyz_correction_m": [
+          0.02469719558567953,
+          -0.018924195179198924,
+          0.0018683243847367576
+        ],
+        "pbvs_xyz_correction_m": [
+          0.027505309468624974,
+          -0.018096122606695547,
+          0.000947927912527342
+        ],
+        "residual_after_correction_xyz_m": [
+          -0.0015053094686249754,
+          9.612260669554853e-05,
+          -0.000947927912527342
+        ],
+        "pbvs_steps": 5
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "best_epoch": 11,
+  "best_epoch_policy": "/home/lyh/my_project/my_project/assembly_demo/output/policies/ppo_training/20260714_151532/epoch_policies/epoch_011.npz",
+  "best_policy_path": "/home/lyh/my_project/my_project/assembly_demo/output/policies/ppo_best_policy.npz",
+  "default_inference_policy_path": "/home/lyh/my_project/my_project/assembly_demo/output/policies/ppo_residual_policy.npz",
+  "best_metrics": {
+    "epoch": 11,
+    "epochs_trained_total": 11,
+    "train_reward_mean": -6.27122581382392e-05,
+    "validation_reward_mean": -6.172013917717475e-05,
+    "validation_rmse_m": 0.0045357887655538935,
+    "validation_residual_mean_m": 0.007428097747080389,
+    "validation_residual_p95_m": 0.011803921770488049,
+    "validation_success_rate_2cm": 1.0,
+    "policy_path": "/home/lyh/my_project/my_project/assembly_demo/output/policies/ppo_training/20260714_151532/epoch_policies/epoch_011.npz"
+  }
+}
